@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Team** | Eugin Wangila (Lead) · Griffin Kinyua · Margret Karugu · Bryan Anunda |
-| **Timeline** | 10 working days (23 Nov – 4 Dec 2026) |
+| **Timeline** | 9 Nov – 4 Dec 2026 |
 | **Presentation** | 7–11 Dec 2026 (date to be confirmed) |
 | **Methodology** | CRISP-DM |
 
