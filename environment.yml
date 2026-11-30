@@ -1,0 +1,12 @@
+name: kenya
+channels:
+  - defaults
+dependencies:
+  - openpyxl
+  - osmnx
+  - rasterio
+  - geopandas
+  - jupyter
+  - pyrosm
+  - scikit-learn
+  - python=3.11
