@@ -1,3 +1,43 @@
+# Project data
 Data/
 
+# Geospatial and large binary files
+*.tif
+*.tiff
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.gpkg
+*.pbf
+*.parquet
+*.geoparquet
+*.pkl
+*.joblib
+
+# Jupyter Notebook
 .ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Python cache and packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Environments and secrets
+.env
+.venv/
+venv/
+env/
+.streamlit/secrets.toml
+
+# IDEs and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
