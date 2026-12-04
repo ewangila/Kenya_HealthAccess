@@ -1,8 +1,10 @@
 name: kenya
 channels:
-  - defaults
+  - conda-forge
+  - nodefaults
 dependencies:
-  - openpyxl
+  - python=3.11
+  - streamlit
   - osmnx
   - rasterio
   - geopandas
