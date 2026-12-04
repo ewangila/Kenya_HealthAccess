@@ -1,0 +1,6 @@
+config,n_clusters,noise_points,noise_cells_pct,noise_pop_pct,mean_intra_spread_km,median_cluster_pop,silhouette_non_noise,stability_ari_vs_base
+"Base (eps=10km, min_samples=15)",16,607,1.52,7.94,31.62,735.0,-0.3126,1.0
+"Tighter Radius (eps=7km, min_samples=15)",156,4255,10.64,26.06,11.58,333.0,-0.3597,0.0384
+"Wider Radius (eps=15km, min_samples=15)",6,241,0.6,3.12,64.64,1470.0,-0.2527,0.2591
+"Higher Density (eps=10km, min_samples=30)",48,4081,10.2,26.47,20.15,712.0,-0.4062,0.2151
+"Lower Density (eps=10km, min_samples=8)",25,200,0.5,2.58,18.84,301.0,-0.4282,0.3199

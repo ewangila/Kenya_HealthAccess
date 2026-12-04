@@ -1,0 +1,4 @@
+,Pred: Adequately served,Pred: Underserved,Pred: Severely underserved
+True: Adequately served,5903,2302,2619
+True: Underserved,624,1595,4801
+True: Severely underserved,167,869,22726
