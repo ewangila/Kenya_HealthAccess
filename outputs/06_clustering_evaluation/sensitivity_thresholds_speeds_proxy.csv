@@ -1,0 +1,11 @@
+speed_scenario,threshold_scenario,adequately_served_pop_pct,underserved_pop_pct,severely_underserved_pop_pct,combined_underserved_pop,combined_underserved_pct
+Slow Roads (-25% speed),Strict (20/45 min),88.99,5.54,5.47,5236224.0,11.01
+Slow Roads (-25% speed),Baseline (30/60 min),91.98,4.16,3.86,3812421.0,8.02
+Slow Roads (-25% speed),Lenient (45/90 min),94.53,3.4,2.07,2603526.0,5.47
+Baseline Road Speed (1.0x),Strict (20/45 min),89.14,5.44,5.43,5167252.0,10.86
+Baseline Road Speed (1.0x),Baseline (30/60 min),92.07,4.1,3.83,3771908.0,7.93
+Baseline Road Speed (1.0x),Lenient (45/90 min),94.57,3.37,2.06,2581519.0,5.43
+Fast Roads (+25% speed),Strict (20/45 min),89.23,5.37,5.4,5123900.0,10.77
+Fast Roads (+25% speed),Baseline (30/60 min),92.12,4.07,3.81,3748000.0,7.88
+Fast Roads (+25% speed),Lenient (45/90 min),94.6,3.35,2.05,2567480.0,5.4
+MVP Straight-Line Proxy (30 km/h),Baseline (30/60 min),80.93,13.17,5.9,9070059.0,19.07

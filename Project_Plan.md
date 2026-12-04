@@ -1,245 +1,233 @@
 # Kenya Healthcare Accessibility: Project Plan
+Spatial Accessibility Modeling · Underserved-Area Classification · Facility Location Optimization (MCLP)
 
-**Spatial Accessibility Modeling · Underserved-Area Classification · Facility Location Optimization (MCLP)**
+**Team:** Eugin Wangila (Lead) · Griffin Kinyua · Margret Karugu · Bryan Anunda 
+**Phase leads:** Business Understanding: Bryan · Data Understanding and Preparation: Eugin · Modelling: Griffin · Evaluation: Margret · Deployment: Bryan 
+**Timeline:** 9 Nov – 4 Dec 2026 (proposal 9–13 Nov, then a 7-day MVP and 5 days of Phase 2) · **Methodology:** CRISP-DM
 
-| | |
-|---|---|
-| **Team** | Eugin Wangila (Lead) · Griffin Kinyua · Margret Karugu · Bryan Anunda |
-| **Timeline** | 9 Nov – 4 Dec 2026 |
-| **Presentation** | 7–11 Dec 2026 (date to be confirmed) |
-| **Methodology** | CRISP-DM |
+## Data Sources
+We have raw files from four sources:
 
-## Contents
+### OpenStreetMap (Geofabrik) — 1 file
+| File | Description |
+| :--- | :--- |
+| `kenya-261117.osm.pbf` | Country-wide extract. Healthcare facilities (amenity and healthcare tags) are extracted first. The road network is taken from it in Phase 2. |
 
-1. [Data Sources](#1-data-sources)
-2. [The Golden Rules](#2-the-golden-rules)
-3. [Environment](#3-environment)
-4. [MVP](#4-mvp)
-5. [Day-by-Day Plan](#5-day-by-day-plan-10-days)
-6. [Risks and Mitigations](#6-risks-and-mitigations)
-7. [Success Checklist](#7-success-checklist-end-of-day-10)
-8. [Open Items](#8-open-items)
-9. [Repository Structure](#9-repository-structure)
+### KNBS 2019 Population and Housing Census — 3 files
+| File | Description |
+| :--- | :--- |
+| `2019 Census tables` | Official population by county and sub-county (47 counties). Used as the population benchmark. |
 
----
+### WorldPop 2020 — 1 file
+| File | Description |
+| :--- | :--- |
+| `1 km population raster` | Shows where people live inside each county. Adjusted to match the Census totals to build the 1 km demand grid. |
 
-## 1. Data Sources
+### Administrative boundaries (SHP)
+| File | Description |
+| :--- | :--- |
+| `ken_admin0`, `ken_admin1` and related files | Country and county boundaries. Each dataset sits in its own folder with every component file (.shp, .shx, .dbf, .prj, .cpg). |
 
-We work with three groups of data. Exact files and the population source are confirmed on Day 1–2.
+## The Golden Rules
+* One person, one file per day. No two people edit the same file on the same day.
+* `constants.py` is the single source of truth. Never hard-code anything.
+* Notebooks for exploration. `src/` for reusable logic.
+* If you write a notebook, you write or update the matching `src/` module.
+* Branch → Work → Pull Request → Merge → Pull. Never commit directly to main.
+* Large data never goes to GitHub. `Data/raw/` is in `.gitignore`. Raw files are never edited.
+* Everyone runs the shared `kenya` conda environment. New packages are added to `environment.yml`.
 
-| Source | File or dataset | Description |
-|---|---|---|
-| OpenStreetMap (Geofabrik) | `kenya-latest.osm.pbf` | Country-wide extract. Healthcare facilities (`amenity` and `healthcare` tags) and the road network are taken from it. |
-| Boundary shapefiles (SHP) | County and sub-county boundaries | Hosted on GitHub (about 400 MB in total). Each dataset is extracted into its own folder with all components (`.shp`, `.shx`, `.dbf`, `.prj`). |
-| Population data | Population grid or area estimates | Source to be confirmed by Margret on Day 2. Used to build populated demand units. |
+## Leads and Support by CRISP-DM Phase
+We are one team, and every phase is a team effort. Each phase has a lead and a support partner, but the lead does not do the work alone. The lead keeps the phase on track and makes sure it gets finished, while everyone takes part in the activities. We help each other across all phases, so each of us learns every part of the project.
 
-## 2. The Golden Rules
+| CRISP-DM phase | Lead | Support | Main activities |
+| :--- | :--- | :--- | :--- |
+| Business Understanding | Bryan | Griffin | Business understanding, project plan, class cut-offs and standards |
+| Data Understanding and Preparation | Eugin | Margret | Facilities, population grid and boundaries notebooks, modelling table |
+| Modelling | Griffin | Eugin | Class labels, Logistic Regression baseline, model comparison, clustering, MCLP |
+| Evaluation | Margret | Bryan | Spatial split, metrics, leakage checks, limits, sensitivity analysis |
+| Deployment | Bryan | Margret | Streamlit prototype and app, Tableau dashboard |
 
-1. **One person, one file per day.** No two people edit the same notebook on the same day.
-2. **Parameters are declared once per notebook.** Paths, thresholds, speeds and other parameters go in a clearly labelled configuration cell at the top of the notebook and are passed to `src/` functions as arguments. They are never hard-coded inside functions.
-3. **Notebooks for exploration, `src/` for reusable logic.**
-4. **If you write a notebook, you write or update the matching `src/` module.**
-5. **Branch → Work → Pull Request → Merge → Pull.** Never commit directly to `main`.
-6. **Large data never goes to GitHub.** `data/raw/` is in `.gitignore`; the source log says where to download it.
-7. **Everyone runs the shared `kenya` conda environment.** Any new package is added to `environment.yml` and announced in the group chat.
-8. **Post a short update on your Kanban card every day.**
+## DAY-BY-DAY PLAN (12 Days)
+Days 1–7 follow the one-week MVP in the project proposal, which includes the Logistic Regression baseline. Straight-line distance is used in the MVP only as a labelled provisional proxy, and it is replaced by road-network travel time in Phase 2 (Days 8–12).
 
-## 3. Environment
-
-```bash
-conda create -n kenya -c conda-forge python=3.11 geopandas pyrosm osmnx scikit-learn jupyter openpyxl
-conda activate kenya
-jupyter notebook
-```
-
-## 4. MVP
-
-Agreed in the team meeting:
-
-- A working classification that identifies **severely underserved areas**.
-- A **reproducible notebook pipeline** that runs in the shared environment.
-
-> **Note:** Straight-line distance may be used in the MVP only as a clearly labelled **provisional proxy**. It is replaced by road-network travel time in the final analysis.
-
-## 5. Day-by-Day Plan (10 Days)
-
-### Day 1 (Mon 23 Nov): Environment, Data Download, Business Understanding
-
+### Day 1 (Mon 16 Nov) — Data Download and Setup
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Share conda setup commands and repository link. Create the repo skeleton and `environment.yml`. Confirm the primary notebooks run. | Working shared environment, repo skeleton |
-| Griffin | Set up the Kanban board with cards for all 10 days. Confirm the presentation date and the Sunday checkpoint time. | Live Kanban board, dates confirmed |
-| Margret | Download and extract the SHP datasets into `data/raw/`, one folder per dataset. Check that every component file is present. | Organized `data/raw/` |
-| Bryan | Write the business-understanding note: how results will help ministry allocation decisions, who the users are, what the project will not claim. | One-page business-understanding note |
+| :--- | :--- | :--- |
+| Eugin | Download the Kenya OSM PBF and the other project files. Create the GitHub repository and the shared kenya environment. | Files downloaded, repository created |
+| Griffin | Review the proposal and draft the modelling plan: target classes, candidate features and validation approach. | Modelling plan note |
+| Margret | Download and organise all raw data: PBF, Census tables, population raster and boundary shapefiles with every component file. | Organised Data/raw/ |
+| Bryan | Write the business understanding (CRISP-DM Phase 1) and the first version of this plan. | Business understanding document, project plan |
 
-### Day 2 (Tue 24 Nov): OSM Extraction and Population Data
-
+### Day 2 (Tue 17 – Fri 20 Nov) — Dataset Review, Exploration and Facility Profiling
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Download the Kenya OSM PBF. Extract healthcare features (`amenity` and `healthcare` tags) into `01_data_extraction.ipynb`. Write `src/osm_extractor.py`. | Initial facility dataset, `osm_extractor.py` |
-| Griffin | Create `src/utils.py` (CRS handling, load and save helpers) and the data-source log with download links and dates. | `utils.py`, source log |
-| Margret | Identify and load the population dataset and the administrative boundaries. Check coordinate reference systems. | Population and boundary files loaded |
-| Bryan | Sketch Streamlit and Tableau wireframes (four Streamlit modules: Facility Explorer, Accessibility Explorer, Underserved-Area View, Optimization Scenario). | Wireframes |
+| :--- | :--- | :--- |
+| Eugin | Complete healthcare_facilities.ipynb: freeze and hash the raw files, extract healthcare features from the PBF, profile missing values, standardize categories, remove duplicates within 30 m, join facilities to the 47 counties, save clean data. | source_log.json, facilities_raw.parquet, facilities_clean.parquet |
+| Griffin | Review the datasets with the team and refine the modelling plan after exploration. | Updated modelling plan |
+| Margret | Review the data-quality results. Make the preliminary facility map and county counts. | Facility map, data-quality summary |
+| Bryan | Research travel-time or distance standards and check whether an official facility list exists to compare with OSM. | Standards note |
 
-### Day 3 (Wed 25 Nov): Data Profiling and Quality Audit
-
+### Day 3 (Mon 23 – Wed 25 Nov) — Population, Boundaries and Demand Units
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Clean facility records: standardize categories, remove duplicates, validate geometries. Create `src/facility_cleaner.py`. | `facilities_clean` file, `facility_cleaner.py` |
-| Griffin | Create `src/profiling.py` with reusable profiling functions (counts, missingness, duplicates, county coverage). | `profiling.py` |
-| Margret | Complete `02_data_exploration.ipynb`: facility profile (counts, types, spatial distribution) and population profile (distribution by county). Map facilities. | Facility and population profiles, preliminary maps |
-| Bryan | Write the data-quality and coverage summary (gaps, OSM completeness concerns) from Margret's and Eugin's outputs. | Data-quality summary |
+| :--- | :--- | :--- |
+| Eugin | Complete 02_population_demand_grid.ipynb: standardise Census data, build the 1 km demand grid and calculate provisional straight-line distance to the nearest facility and hospital for every populated cell. | demand_grid_1km.parquet, county_accessibility_provisional.csv |
+| Griffin | With Bryan, turn the standards note into provisional class cut-offs for the three levels. | Draft cut-offs |
+| Margret | Complete 03_boundaries.ipynb: load the boundary shapefiles, check the coordinate reference system and geometry validity, match county names with the Census. | Clean boundary file, boundary checks |
+| Bryan | Decide which facility types count as healthcare access (for example, whether pharmacies count) and write the rule down. | Facility-type rule |
 
-### Day 4 (Thu 26 Nov): Demand Units and Provisional Accessibility
-
+### Day 4 (Thu 26 Nov) — Accessibility Classes and Modelling Table
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Build populated demand units (grid cells or small areas) and compute a provisional nearest-facility measure, labelled provisional if straight-line. | `demand_units.csv` |
-| Griffin | Create `src/accessibility.py` with the nearest-facility and population-weighted coverage functions. | `accessibility.py` |
-| Margret | Define the three classes (Adequately Served, Underserved, Severely Underserved) with provisional travel-time criteria. Document the rationale in `03_accessibility_classes.ipynb`. | Labelled demand units |
-| Bryan | Prepare the county-level summary tables needed by the Streamlit prototype. | `county_summary.csv` |
+| :--- | :--- | :--- |
+| Eugin | Build the modelling table and feature steps using features that do not leak the answer. Create src/feature_engineering.py. | Modelling table, feature_engineering.py |
+| Griffin | Complete 04_accessibility_classes.ipynb: apply the provisional cut-offs to label each demand unit Adequately Served, Underserved or Severely Underserved. | Labelled demand units |
+| Margret | Design the spatial train and validation split (grouped by county) and write the leakage checks. | Split definition, leakage checklist |
+| Bryan | Prepare the county summary tables needed by the Streamlit prototype. | county_summary.csv |
 
-### Day 5 (Fri 27 Nov): MVP Baseline Model and Streamlit Prototype
-
+### Day 5 (Fri 27 Nov) — Logistic Regression Baseline
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Prepare non-leaking features and the spatial (county-grouped) train and validation split. Create `src/feature_engineering.py`. | Modeling table, `feature_engineering.py` |
-| Griffin | Train the Multinomial Logistic Regression baseline in `04_baseline_model.ipynb`. Report confusion matrix, macro F1, balanced accuracy, per-class precision and recall. | Baseline metrics |
-| Margret | Identify severely underserved areas and map them. Create `src/evaluation.py` with the metric functions. | Underserved-area map, `evaluation.py` |
-| Bryan | Build the first Streamlit prototype: facility map, county filter, class summaries. | `app/streamlit_app.py` prototype |
+| :--- | :--- | :--- |
+| Eugin | Support the baseline: check scaling and class balance, update constants.py. | constants.py updated |
+| Griffin | Complete 05_baseline_model.ipynb: train the Multinomial Logistic Regression baseline and save the model. | Baseline model |
+| Margret | Create src/evaluation.py. Report confusion matrix, macro F1, balanced accuracy, and precision and recall for each class. | evaluation.py, baseline evaluation results |
+| Bryan | Start app/streamlit_app.py: layout, facility map and county filter. | Streamlit skeleton |
 
-> **Sunday 29 Nov checkpoint (time to be confirmed):** demo the MVP, share findings, reassign Sprint 2 tasks, decide whether the FastAPI stretch goal goes ahead.
-
-### Day 6 (Mon 30 Nov): Road Network and Model Comparison
-
+### Day 6 (Sat 28 Nov) — Streamlit Prototype
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Extract the OSM road network and build the routable graph with OSMnx and NetworkX. Snap demand points and facilities to the network. Create `src/network.py`. | Road graph, `network.py` |
-| Griffin | Train Random Forest and XGBoost for comparison in `05_model_comparison.ipynb`. | Comparison metrics |
-| Margret | Document the road-class speed assumptions (in the `06_clustering.ipynb` configuration cell and the README) and run the spatial clustering (DBSCAN or HDBSCAN) in `06_clustering.ipynb`. | Speed assumptions, cluster outputs |
-| Bryan | Draft the Tableau data model and the list of output tables the dashboard needs. | Tableau data requirements |
+| :--- | :--- | :--- |
+| Eugin | Make sure the result files the app reads are in Data/processed/ and load correctly. | App data files ready |
+| Griffin | Add the baseline results to the app data and draft the README. | Baseline results file, README draft |
+| Margret | Add the class summary view to the prototype and test it. | Class summaries in the app |
+| Bryan | Finish the first Streamlit prototype: facility map, county filters and class summaries, with data sources and limits shown. | Working local prototype |
 
-### Day 7 (Tue 1 Dec): Network Travel Time and Sensitivity Analysis
-
+### Day 7 (Sun 29 Nov) — MVP Test, Limits and Presentation
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Estimate network travel times and replace the straight-line proxy. Recompute the accessibility indicators. | `demand_units_network.csv` |
-| Griffin | Retrain the models on the network-based classes and compare with the MVP results. | Updated model results |
-| Margret | Run the sensitivity analysis on travel-time thresholds and road speeds. Compare network results with the straight-line proxy. | Sensitivity results |
-| Bryan | Write the limitations section (OSM completeness, modeled speeds, thresholds as assumptions) and begin the technical report outline. | Limitations draft, report outline |
+| :--- | :--- | :--- |
+| Eugin | Run the whole MVP in a clean kenya environment and fix any path or module errors. | MVP pipeline verified |
+| Griffin | Review and merge pull requests. Coordinate the demo. | All MVP pull requests merged |
+| Margret | Complete 06_mvp_evaluation.ipynb: write the assumptions and limits of the MVP, including that straight-line distance is only a proxy. | Assumptions and limits |
+| Bryan | Prepare screenshots and the short MVP report. Present the MVP to the group. | Short report, demo |
 
-### Day 8 (Wed 2 Dec): MCLP Optimization
-
+### Day 8 (Mon 30 Nov) — Road Network and Model Comparison
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Prepare candidate facility locations and implement MCLP with OR-Tools or Pyomo. Create `src/optimization.py`. | MCLP model, `optimization.py` |
-| Griffin | Run MCLP scenarios across facility budgets and travel-time thresholds. Save the scenario results. | Scenario results tables |
-| Margret | Compute coverage before and after optimization by county and the remaining underserved population. | Coverage comparison |
+| :--- | :--- | :--- |
+| Eugin | Extract the OSM road network and build the routable graph with OSMnx and NetworkX. Create src/network.py. | Road graph, network.py |
+| Griffin | Complete 08_model_comparison.ipynb: train Random Forest and XGBoost to compare with the baseline. | Comparison metrics |
+| Margret | Document the road-class speed assumptions in constants.py and plan the sensitivity tests. | Speed assumptions, test plan |
+| Bryan | Draft the Tableau data model and the list of output tables it needs. | Tableau data requirements |
+
+### Day 9 (Tue 1 Dec) — Network Travel Time and Sensitivity
+| Person | Task | Deliverable |
+| :--- | :--- | :--- |
+| Eugin | Connect demand points and facilities to the network, estimate travel times and replace the straight-line proxy. | demand_units_network.csv |
+| Griffin | Retrain the models on the network-based classes. Run clustering (DBSCAN or HDBSCAN) in 09_clustering.ipynb. | Updated model results, cluster outputs |
+| Margret | Run the sensitivity analysis on cut-offs and speeds. Compare network results with the straight-line proxy. | Sensitivity results |
+| Bryan | Write the limitations section and the technical report outline. | Limitations draft, report outline |
+
+### Day 10 (Wed 2 Dec) — MCLP Optimization
+| Person | Task | Deliverable |
+| :--- | :--- | :--- |
+| Eugin | Prepare candidate facility locations. Create src/optimization.py. | Candidate locations, optimization.py |
+| Griffin | Complete 10_mclp_optimization.ipynb: run the MCLP for several facility budgets and cut-offs and compare with a simple alternative. | MCLP scenario results |
+| Margret | Calculate coverage before and after optimization by county, and the remaining underserved population. | Coverage comparison |
 | Bryan | Finish the four Streamlit modules, including the Optimization Scenario module. | Streamlit app complete (local) |
 
-### Day 9 (Thu 3 Dec): Tableau Dashboard, Report, Optional Stretch
-
+### Day 11 (Thu 3 Dec) — Tableau, Report and README
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Export the curated output tables for Tableau. If the core is on track, start the FastAPI scenario-query endpoint using precomputed results. | Output tables, optional API |
-| Griffin | Write `README.md` with setup and run instructions and the data-source log. Draft the presentation outline. | README, slides outline |
-| Margret | Write the results sections of the technical report (accessibility classes, models, MCLP). | Report results sections |
-| Bryan | Build the Tableau dashboard (KPIs, maps, charts, filters, explanatory notes) and add OpenStreetMap attribution everywhere. | Tableau dashboard |
+| :--- | :--- | :--- |
+| Eugin | Export the output tables for Tableau and tidy the repository. If the core is on track, start the FastAPI endpoint (stretch goal). | Output tables, optional API |
+| Griffin | Complete README.md with setup steps and data sources. Draft the presentation outline. | README, slides outline |
+| Margret | Write the results sections of the technical report. | Report results sections |
+| Bryan | Build the Tableau dashboard and add OpenStreetMap attribution everywhere. | Tableau dashboard |
 
-### Day 10 (Fri 4 Dec): Final Checks and Rehearsal
-
+### Day 12 (Fri 4 Dec) — Final Checks and Rehearsal
 | Person | Task | Deliverable |
-|---|---|---|
-| Eugin | Run the full pipeline in a clean `kenya` environment. Fix any module or path errors. | Pipeline verified |
+| :--- | :--- | :--- |
+| Eugin | Run the full pipeline in a clean environment. Fix any module or path errors. | Pipeline verified |
 | Griffin | Complete the presentation deck. Lead a full rehearsal and time each section. | Slides final, timing notes |
-| Margret | Final review of the technical report and results. Practice the data and results sections. | Report final, ready to present |
-| Bryan | Final check of Streamlit and Tableau. Practice the business-understanding and dashboard sections. | Dashboards verified, ready to present |
+| Margret | Final review of the report and results. Practise the evaluation section. | Report final, ready to present |
+| Bryan | Final check of Streamlit and Tableau. Practise the business understanding and dashboard sections. | Dashboards verified, ready to present |
 
-### Presentation week (7–11 Dec, date to be confirmed)
+### Presentation Day (7–11 Dec, date to be confirmed)
+| Person | Task | Deliverable |
+| :--- | :--- | :--- |
+| All | Final presentation and Q&A | Live presentation |
+| All | Submit GitHub repository link | Submission |
+| All | Submit Streamlit and Tableau dashboard links | Submission |
+| All | Submit final report and notebooks | Submission |
 
-Final presentation and submission of the repository link, the dashboards and the report.
+## Success Checklist (End of Day 12)
+* [ ] Facility dataset extracted, cleaned and documented, with a source log
+* [ ] Demand grid built, with the provisional distance labelled as provisional in the MVP
+* [ ] Boundaries reviewed and matched to Census county names
+* [ ] Three accessibility classes assigned to demand units
+* [ ] Logistic Regression baseline trained and evaluated with a spatial split
+* [ ] Road-network travel time replaces the straight-line proxy
+* [ ] Cut-off and speed sensitivity analysis completed
+* [ ] Random Forest and XGBoost compared with the baseline
+* [ ] Clustering and MCLP results saved for several budgets and cut-offs
+* [ ] Streamlit dashboard runs locally with all four modules
+* [ ] Tableau dashboard complete, with OpenStreetMap attribution
+* [ ] MVP and full pipeline run end to end in a clean kenya environment
+* [ ] All code uses constants.py with zero hard-coded values
+* [ ] README has setup steps, data sources and download notes
+* [ ] Technical report and presentation slides complete
+* [ ] GitHub repository is accessible
+* [ ] Team has rehearsed at least once
+* [ ] Stretch: FastAPI endpoint tested (only if the core is done)
 
-## 6. Risks and Mitigations
-
-| Risk | Mitigation |
-|---|---|
-| Large datasets (about 400 MB) are hard to download or extract | Download early on Day 1; one member shares extracted copies if someone is blocked |
-| Conda or geospatial modules fail to install for some members | Eugin gives step-by-step commands; members pair up to fix issues on Day 1 |
-| Intermittent internet for several members | Share large files in advance; record decisions in writing in the group chat |
-| Road-network workflow is not ready by Day 7 | Keep the labelled straight-line proxy for the MVP; start the graph on Day 6 |
-| Compressed two-week window | Core before stretch; FastAPI is dropped first |
-
-## 7. Success Checklist (End of Day 10)
-
-- [ ] All members can run the notebooks in the shared `kenya` environment
-- [ ] Facility dataset extracted from OSM, cleaned, with a source log and data-quality summary
-- [ ] Demand units built with network-based accessibility indicators
-- [ ] Three accessibility classes assigned, with sensitivity analysis
-- [ ] Logistic Regression baseline evaluated, with Random Forest and XGBoost compared
-- [ ] Spatial clustering completed
-- [ ] MCLP results saved for several facility budgets and thresholds
-- [ ] Streamlit dashboard works locally with all four modules
-- [ ] Tableau dashboard complete
-- [ ] All parameters are declared in a configuration cell per notebook, with no hard-coded values inside functions
-- [ ] README has setup instructions, data download links and OSM attribution
-- [ ] Technical report and presentation slides complete
-- [ ] Kanban board is up to date
-- [ ] Team has rehearsed at least once
-- [ ] *Stretch:* FastAPI endpoint tested (only if the core is done)
-
-## 8. Open Items
-
-- [ ] Confirm the presentation date (7–11 Dec) and the time of the Sunday checkpoint.
-- [ ] Confirm the population dataset and its source.
-- [ ] Decide the Tableau edition and publishing route.
-- [ ] Decide whether to attempt the FastAPI stretch goal.
-
-## 9. Repository Structure
-
-```text
+## Repository Structure
+```
 kenya-healthcare-accessibility/
 │
 ├── .gitignore
-├── Project_Plan.md
+├── PROJECT_PLAN.md
 ├── README.md
+├── constants.py              # Paths, thresholds, speeds, parameters
 ├── environment.yml           # Shared conda environment
 ├── main.py                   # Full pipeline runner
 │
 ├── app/
 │   └── streamlit_app.py      # Interactive decision-support dashboard
 │
-├── data/
-│   ├── processed/            # Clean outputs (facilities, demand units, scenarios)
-│   └── raw/                  # Original data (not committed): OSM PBF, SHP folders, population
+├── Data/
+│   ├── processed/            # Clean outputs
+│   │   ├── source_log.json
+│   │   ├── facilities_raw.parquet
+│   │   ├── facilities_clean.parquet
+│   │   ├── demand_grid_1km.parquet
+│   │   └── county_accessibility_provisional.csv
+│   └── raw/                  # Original data (not committed)
+│       ├── kenya-261117.osm.pbf
+│       ├── boundaries/       # ken_admin0, ken_admin1 shapefiles
+│       ├── 2019 Census tables
+│       └── WorldPop 1 km raster
 │
 ├── figures/                  # Generated maps and charts
 │
 ├── models/                   # Saved models
 │
 ├── notebooks/
-│   ├── 00_business_understanding.ipynb
-│   ├── 01_data_extraction.ipynb
-│   ├── 02_data_exploration.ipynb
-│   ├── 03_accessibility_classes.ipynb
-│   ├── 04_baseline_model.ipynb
-│   ├── 05_model_comparison.ipynb
-│   ├── 06_clustering.ipynb
-│   ├── 07_mclp_optimization.ipynb
-│   └── 08_final_report.ipynb
+│   ├── 01_healthcare_facilities.ipynb
+│   ├── 02_population_demand_grid.ipynb
+│   ├── 03_boundaries.ipynb
+│   ├── 04_accessibility_classes.ipynb
+│   ├── 05_baseline_model.ipynb
+│   ├── 06_mvp_evaluation.ipynb
+│   ├── 07_road_network_travel_time.ipynb
+│   ├── 08_model_comparison.ipynb
+│   ├── 09_clustering.ipynb
+│   ├── 10_mclp_optimization.ipynb
+│   └── 11_final_report.ipynb
 │
 ├── presentation/
 │
 ├── scripts/                  # Production wrappers for the notebooks
 │
 ├── src/
-│   ├── accessibility.py
 │   ├── evaluation.py
-│   ├── facility_cleaner.py
 │   ├── feature_engineering.py
 │   ├── network.py
 │   ├── optimization.py
-│   ├── osm_extractor.py
-│   ├── profiling.py
 │   └── utils.py
 │
 ├── tableau/                  # Tableau exports
