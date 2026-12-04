@@ -1,6 +1,5 @@
 """Non-leaking spatial and demographic feature engineering for Kenya 1 km grid cells.
 
-Extracted from Notebook 03 — Baseline Spatial Accessibility Classification (Step 6).
 Constructs baseline accessibility tiers and 9 non-leaking settlement, multi-scale
 raster neighborhood (3x3 and 5x5 km), KNBS 2019 county context, and macro-geographic
 predictors while guarding against target leakage.
