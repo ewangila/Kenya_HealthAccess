@@ -1,0 +1,3 @@
+model,macro_f1,weighted_f1,balanced_accuracy,roc_auc_ovr_macro,Underserved__recall,Underserved__precision,Underserved__f1,Severely underserved__recall,Severely underserved__precision,Severely underserved__f1
+Logistic Regression (Balanced) [5-Fold GroupCV],0.4151,0.4675,0.451,,0.1038,0.2224,0.1415,0.3303,0.7438,0.4574
+Random Forest (Balanced) [5-Fold GroupCV],0.5733,0.6128,0.5784,,0.4736,0.3001,0.3674,0.5279,0.7235,0.6104
