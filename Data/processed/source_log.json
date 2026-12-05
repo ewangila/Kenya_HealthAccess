@@ -1,0 +1,188 @@
+[
+  {
+    "file": "Data/raw/2019-Kenya-population-and-Housing-Census-Population-households-density-by-administrative-units.xlsx",
+    "size_mb": 9.832,
+    "modified_utc": "2026-11-19T05:48:59.424343+00:00",
+    "sha256": "39c297b403401cecdbb9ac395a4679f6a2083a6713258065400409eb1019e55d"
+  },
+  {
+    "file": "Data/raw/2019-Kenya-population-and-Housing-Census-Population-households-density-by-county.xlsx",
+    "size_mb": 0.014,
+    "modified_utc": "2026-11-19T05:48:20.993992+00:00",
+    "sha256": "e0fd5c774eca5a530c89a2c9a09bb45c7163af5c995ea7d8d350e70c255fdeb2"
+  },
+  {
+    "file": "Data/raw/2019-Kenya-population-and-Housing-Census-Population-households-density-by-sub-county.xlsx",
+    "size_mb": 0.044,
+    "modified_utc": "2026-11-19T05:48:31.597885+00:00",
+    "sha256": "f500d73dffd1bd6adfd92257970227ab5483809f0623936242f554a3a66b4528"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin0.cpg",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:11.697873+00:00",
+    "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin0.dbf",
+    "size_mb": 0.002,
+    "modified_utc": "2026-11-19T16:41:11.744735+00:00",
+    "sha256": "095e2892081472c0a947afb34b72d0407eb924eac10bc5fc8209234dbe9b8d3c"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin0.prj",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:11.791608+00:00",
+    "sha256": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin0.shp",
+    "size_mb": 0.173,
+    "modified_utc": "2026-11-19T16:41:11.650982+00:00",
+    "sha256": "0b8d3507b052f56d206bbe46c2d88e646a1f78b4864ded5586253c7976d8bc39"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin0.shx",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:11.838484+00:00",
+    "sha256": "99bfc2ce321279743e6175c66bbd0d23b3940952c21cf29a7d8739a0e6ebecd6"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin1.cpg",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:11.947860+00:00",
+    "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin1.dbf",
+    "size_mb": 0.062,
+    "modified_utc": "2026-11-19T16:41:11.994734+00:00",
+    "sha256": "f164872ab19f14faf5fbddf3965ce823300c53cffc654e12029c34541f33376c"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin1.prj",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.025990+00:00",
+    "sha256": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin1.shp",
+    "size_mb": 1.636,
+    "modified_utc": "2026-11-19T16:41:11.916610+00:00",
+    "sha256": "b440f194efa863f47978735a8d2231c1e8913a4b6946669ec7fcd78f0d3656bc"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin1.shx",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.057237+00:00",
+    "sha256": "06b8aa42a2684135ac53671335d255c4018c0adef1947d83c9794bbd49c8dd87"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin2.cpg",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.213486+00:00",
+    "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin2.dbf",
+    "size_mb": 0.49,
+    "modified_utc": "2026-11-19T16:41:12.260358+00:00",
+    "sha256": "0b2467c852b1ba8f444d38e603e795402e264d32c71445a26a9365de8c03c8fd"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin2.prj",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.291608+00:00",
+    "sha256": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin2.shp",
+    "size_mb": 3.825,
+    "modified_utc": "2026-11-19T16:41:12.182235+00:00",
+    "sha256": "69a5c7c8a66a5b7012fdd1e5a57a5bb5d2009822f90c0a1b72ce3427a4e333b2"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_admin2.shx",
+    "size_mb": 0.002,
+    "modified_utc": "2026-11-19T16:41:12.322862+00:00",
+    "sha256": "f30bd1fe9cf69f83598eb44b1e4d509b883c3fe6662157668416763af2a3daf2"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminlines.cpg",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.447858+00:00",
+    "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminlines.dbf",
+    "size_mb": 0.294,
+    "modified_utc": "2026-11-19T16:41:12.494733+00:00",
+    "sha256": "d0ea4c3ef11c736ff293ab76f60ccbaa7045f2175550ea0af43bb247b8d52b8a"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminlines.prj",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.541617+00:00",
+    "sha256": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminlines.shp",
+    "size_mb": 2.05,
+    "modified_utc": "2026-11-19T16:41:12.416608+00:00",
+    "sha256": "a85c44be87e084168ad3f0b7a3ef966ad8227d213cdb03c87f79c6e309ebbcf1"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminlines.shx",
+    "size_mb": 0.007,
+    "modified_utc": "2026-11-19T16:41:12.650984+00:00",
+    "sha256": "c66811ce1d2d2287d931e896c163bc4d76a6169cd52ae29781b83e4edcf5bece"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminpoints.cpg",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.713485+00:00",
+    "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminpoints.dbf",
+    "size_mb": 0.902,
+    "modified_utc": "2026-11-19T16:41:12.775984+00:00",
+    "sha256": "a278889972181b6422f768571882ce930434e392d78085d0d9d54b4540779076"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminpoints.prj",
+    "size_mb": 0.0,
+    "modified_utc": "2026-11-19T16:41:12.807231+00:00",
+    "sha256": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminpoints.shp",
+    "size_mb": 0.009,
+    "modified_utc": "2026-11-19T16:41:12.682233+00:00",
+    "sha256": "f29bf5976ba6c807cc5929cdccc855d7c028ff6030d1d7a2a3c78f356db2fbc6"
+  },
+  {
+    "file": "Data/raw/boundaries/ken_adminpoints.shx",
+    "size_mb": 0.003,
+    "modified_utc": "2026-11-19T16:41:12.900987+00:00",
+    "sha256": "7101ef8ee899e66e67f5326a684ec3acf0c831ed1ecf352d52f1ddf7588785e8"
+  },
+  {
+    "file": "Data/raw/ken_admin_boundaries.xlsx",
+    "size_mb": 0.061,
+    "modified_utc": "2026-11-19T05:47:50.079710+00:00",
+    "sha256": "530f002f4b1561c5675f6978713770fe5f7f739af9d703f1a3881b5b469e88fc"
+  },
+  {
+    "file": "Data/raw/ken_ppp_2020_1km_Aggregated_UNadj.tif",
+    "size_mb": 2.843,
+    "modified_utc": "2026-11-19T16:45:09.198266+00:00",
+    "sha256": "e7be439872588684262f168e237203b19e26e72108431774f34ebeeaa87e9629"
+  },
+  {
+    "file": "Data/raw/kenya-261117.osm.pbf",
+    "size_mb": 336.19,
+    "modified_utc": "2026-11-18T10:48:40.370191+00:00",
+    "sha256": "3320f10d6e7e42241ea8e6dd28aa7d5322b5bc25448ff116a409e35714f3957d"
+  }
+]
