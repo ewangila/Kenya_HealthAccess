@@ -53,41 +53,51 @@ The pipeline answers three core policy and planning questions:
 
 ## Methodology & Pipeline Architecture
 
-### 1. Spatial Demand Grid & Population Calibration
+### Spatial Demand Grid & Population Calibration
 * Aggregates **2020 WorldPop 1 km population rasters** across Kenya and calibrates grid cell counts to **2019 KNBS county census totals** across all 47 counties.
 * Projects demand centroids and verified health facility coordinates into **`EPSG:32737` (WGS 84 / UTM Zone 37S)** for metric distance calculations.
 
-### 2. National Road-Network Travel-Time Modeling (`Notebooks/04_road_network_travel_time.ipynb`)
+### Baseline Accessibility Classification & Dashboard Export (`notebooks/03_accessibility_baseline_ml.ipynb`)
+* **Provisional Distance Stratification:** Classifies 663,007 populated 1 km grid cells into three baseline equity tiers (`Adequately Served`, `Underserved`, `Severely Underserved`) using straight-line facility proximity.
+* **Spatial Baseline Modeling:** Trains a leak-free Multinomial Logistic Regression classifier using spatial neighborhood context features and county-grouped `GroupKFold` cross-validation.
+* **Artifact Export:** Generates county-level population and cell aggregations (`Data/processed/county_class_summary_mvp.csv`), out-of-fold validation metrics (`Data/processed/baseline_lr_metrics.json`), and cell-level probability predictions (`Data/processed/demand_classified_mvp.parquet`, excluded from Git).
+
+### National Road-Network Travel-Time Modeling (`Notebooks/04_road_network_travel_time.ipynb`)
 * **Offline Graph Extraction:** Parses the frozen Kenya OpenStreetMap extract (`Data/raw/kenya-261117.osm.pbf`) via `pyrosm`, retaining the largest strongly connected directed driving component (**658,244 nodes** and **1,679,077 directed edges**).
 * **Deterministic Speed Imputation:** Assigns traversal speeds (`travel_time_min`) using valid OSM `maxspeed` tags with fallback defaults by `highway` class (`80 km/h` motorway/trunk, `65 km/h` primary, `50 km/h` secondary, `40 km/h` tertiary, `30 km/h` residential/unclassified, `20 km/h` service/track).
 * **Dual-End Off-Road Walking Penalties:** Queries a `scipy.spatial.cKDTree` to snap demand centroids (`median: 4,180.4 m`) and health facilities (`median: 62.8 m`) to their nearest road nodes, converting straight-line snap distances into walking times at **5.0 km/h**.
 * **Weighted Virtual-Source Reverse Dijkstra:** Reverses the directed road graph (`networkx`) and connects a virtual source node to every facility's snapped road node weighted by its facility-to-road walking penalty. Single-source Dijkstra computes minimum driving + destination-access times across the entire national network in two dedicated passes (**all verified facilities** and **hospitals only**), before adding origin demand-cell walking times.
 * **Strict Tier Separation:** Keeps `Unreachable / Missing` routes isolated from finite journeys exceeding 60 minutes (`Severely Underserved`) so county shares sum cleanly to `100%`.
 
-### 3. Spatial Feature Engineering & Classification (`Notebooks/05_accessibility_modelling.ipynb`, `src/`)
+### Spatial Feature Engineering & Classification (`Notebooks/05_accessibility_modelling.ipynb`, `src/`)
 * Categorizes cells into structured accessibility tiers (`Adequately Served`, `Underserved`, `Severely Underserved`, `Unreachable / Missing`).
 * Engineers non-leaking spatial neighborhood features (local facility density, nearest-neighbor distances, and regional infrastructure context).
 * Evaluates multiclass classifiers (including **Multinomial Logistic Regression**) using **spatial `GroupKFold` cross-validation** in `src/` so geographically adjacent cells are never split across training and validation folds.
 
-### 4. Interactive Decision-Support Application (`app/`)
-* Provides an interactive **Streamlit** interface for county-level drill-downs, accessibility tier breakdowns, and spatial equity exploration.
-
+### Interactive Decision-Support Application (`app/`)
+* Deployed at **[Kenya Healthcare Accessibility](https://kenyahealthaccess.streamlit.app/)**.
+* Reads `Data/processed/county_class_summary_mvp.csv` and `Data/processed/baseline_lr_metrics.json` to render county-level accessibility breakdowns, population exposure metrics, and baseline model diagnostics.
 ---
 
 ## Repository Structure
 
 ```text
 Kenya_HealthAccess/
+├── .devcontainer/                          # Development container configuration
 ├── Notebooks/
+│   ├── 03_accessibility_baseline_ml.ipynb  # Phase 1 MVP: Distance stratification, spatial LR & dashboard exports
 │   ├── 04_road_network_travel_time.ipynb   # Phase 2: OSM graph routing, off-road penalties & county exports
 │   └── 05_accessibility_modelling.ipynb    # Phase 3: Accessibility tier classification & spatial ML modeling
 ├── src/                                    # Reusable spatial CV, feature engineering & evaluation modules
-├── app/                                    # Interactive Streamlit application assets and notebooks
-├── Data/                                   # Local data directory (gitignored for large binaries)
+├── app/                                    # Interactive Streamlit web application
+├── outputs/                                # Generated figures, diagnostic plots & evaluation outputs
+├── Data/                                   # Data directory (large binaries excluded via .gitignore)
 │   ├── raw/                                # kenya-261117.osm.pbf, WorldPop rasters, KNBS boundaries
-│   └── processed/                          # demand_grid_travel_time.parquet, county_accessibility_phase2.csv
+│   └── processed/                          # county_class_summary_mvp.csv, baseline_lr_metrics.json, parquet grids
 ├── Project_Plan.md                         # Business understanding, objectives & milestone roadmap
-├── environment.yml                         # Reproducible Conda environment specification
+├── environment.local.yml                   # Local Conda environment specification
+├── requirements.txt                        # Python dependencies for Streamlit Cloud deployment
+├── .gitignore                              # Git exclusion rules for large datasets and checkpoints
 ├── LICENSE                                 # MIT License
 └── README.md                               # Project documentation
 ```
@@ -115,7 +125,7 @@ cd Kenya_HealthAccess
 
 ### 2. Create and Activate the Conda Environment
 ```bash
-conda env create -f environment.yml
+conda env create -f environment.local.yml
 conda activate kenya
 ```
 
@@ -126,9 +136,10 @@ Large geospatial binaries (`.osm.pbf`, `.parquet`, `.tif`, `.gpkg`) are excluded
 * `Data/processed/facilities_clean.parquet`
 
 ### 4. Run the Pipeline & App
-1. Execute `Notebooks/04_road_network_travel_time.ipynb` to generate `Data/processed/demand_grid_travel_time.parquet` and `Data/processed/county_accessibility_phase2.csv`.
-2. Execute `Notebooks/05_accessibility_modelling.ipynb` to run accessibility tier classification and spatial cross-validation models.
-3. Launch the Streamlit dashboard from `app/`:
+1. Execute `Notebooks/03_accessibility_baseline_ml.ipynb` to generate `Data/processed/county_class_summary_mvp.csv`, `Data/processed/baseline_lr_metrics.json`, and `Data/processed/demand_classified_mvp.parquet`.
+2. Execute `Notebooks/04_road_network_travel_time.ipynb` to generate `Data/processed/demand_grid_travel_time.parquet` and `Data/processed/county_accessibility_phase2.csv`.
+3. Execute `Notebooks/05_accessibility_modelling.ipynb` to run accessibility tier classification and spatial cross-validation models.
+4. Launch the Streamlit dashboard locally from the repository root (or open the live [Kenya Healthcare Accessibility App](https://kenyahealthaccess.streamlit.app/)):
    ```bash
    streamlit run app/streamlit_app.py
    ```
