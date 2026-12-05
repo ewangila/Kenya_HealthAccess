@@ -1,0 +1,15 @@
+{
+  "model": "MultinomialLogisticRegression",
+  "cv_strategy": "GroupKFold",
+  "n_splits": 5,
+  "n_cells": 663007,
+  "class_order": [
+    "Adequately Served",
+    "Underserved",
+    "Severely Underserved"
+  ],
+  "macro_f1": 0.4968,
+  "weighted_f1": 0.6399,
+  "balanced_accuracy": 0.5655,
+  "macro_ovr_roc_auc": 0.7764
+}
