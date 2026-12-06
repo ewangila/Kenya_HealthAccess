@@ -74,9 +74,9 @@ The pipeline answers three core policy and planning questions:
 * Engineers non-leaking spatial neighborhood features (local facility density, nearest-neighbor distances, and regional infrastructure context).
 * Evaluates multiclass classifiers (including **Multinomial Logistic Regression**) using **spatial `GroupKFold` cross-validation** in `src/` so geographically adjacent cells are never split across training and validation folds.
 
-## Interactive Decision-Support Application ( app/ )
-
-- Deployed at [Kenya Healthcare Accessibility](https://kenyahealthaccess.streamlit.app/).
+## Interactive Dashboards & Decision-Support Application
+- **Tableau Dashboard:** View the [Kenya Healthcare Accessibility Overview](https://public.tableau.com/app/profile/bryan.anunda/viz/KenyaHealthcareAccessibilityDashboard_17965444801980/KenyaHealthcareAccessibilityOverview_) on Tableau Public.
+- **Streamlit App (`app/`):** Deployed at [Kenya Healthcare Accessibility](https://kenyahealthaccess.streamlit.app/).
 - Reads lightweight Phase 2 artifacts (`Data/processed/county_accessibility_phase2.csv` and `Data/processed/facilities_clean.parquet`) for fast startup without loading the 663,007-row demand grid.
 - **Interactive Tabs & Filters:**
   - **Sidebar Filters:** Filter dynamically across all 47 counties, facility categories (`hospital`, `clinic`, `doctors`, `pharmacy`, `other_healthcare`), and facility name search.
