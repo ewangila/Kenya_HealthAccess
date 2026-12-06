@@ -1,13 +1,12 @@
-"""Kenya Healthcare Accessibility: Streamlit dashboard (MVP prototype).
+"""Kenya Healthcare Accessibility: Streamlit dashboard (Phase 2 travel-time model).
 
 Run from the project folder:
     streamlit run app/streamlit_app.py
 
 Reads only small files from Data/processed/, so it starts fast and does not need
 the 663,007-row demand grid:
-    facilities_clean.parquet              (notebook 01)
-    county_accessibility_provisional.csv  (notebook 02)
-    county_class_summary_mvp.csv          (notebook 03, optional until it is saved)
+    facilities_clean.parquet          (notebook 01)
+    county_accessibility_phase2.csv   (notebook 04)
 
 Filters (sidebar): counties (pick one or several), facility types, facility name search.
 Every tab, the map and the numbers follow the filters.
@@ -41,14 +40,13 @@ def find_processed_dir() -> Path:
 
 PROCESSED_DIR = find_processed_dir()
 
-# Settings used by the app. Keep them in step with the notebooks.
-CLASS_CUTOFFS_KM = {"adequate": 5, "underserved": 15}      # straight-line distance, provisional
-COUNTED_CATEGORIES = ["hospital", "clinic", "doctors"]     # pharmacy and other_healthcare are not counted
+# Settings used by the app. Keep them in step with notebook 04.
+TRAVEL_TIME_CUTOFFS_MIN = {"adequate": 30, "underserved": 60}  # road network + 5 km/h walk
+COUNTED_CATEGORIES = ["hospital", "clinic", "doctors"]         # pharmacy and other_healthcare are not counted
 
 FILES = {
     "facilities": PROCESSED_DIR / "facilities_clean.parquet",
-    "county": PROCESSED_DIR / "county_accessibility_provisional.csv",
-    "classes": PROCESSED_DIR / "county_class_summary_mvp.csv",
+    "county": PROCESSED_DIR / "county_accessibility_phase2.csv",
 }
 
 CATEGORY_COLOURS = {
@@ -58,7 +56,18 @@ CATEGORY_COLOURS = {
     "pharmacy": [255, 127, 14],
     "other_healthcare": [127, 127, 127],
 }
-CLASS_ORDER = ["Adequately Served", "Underserved", "Severely Underserved"]
+CLASS_ORDER = [
+    "Adequately Served",
+    "Underserved",
+    "Severely Underserved",
+    "Unreachable / Missing",
+]
+CLASS_COLOURS = {
+    "Adequately Served": "#2e7d32",
+    "Underserved": "#f9a825",
+    "Severely Underserved": "#c62828",
+    "Unreachable / Missing": "#616161",
+}
 
 st.set_page_config(page_title="Kenya Healthcare Accessibility", page_icon="🏥", layout="wide")
 
@@ -78,7 +87,7 @@ def find_county_column(df: pd.DataFrame) -> str | None:
     for name in ["county_name", "county", "county_key", "adm1_name"]:
         if name in df.columns:
             return name
-    for name in df.columns:  # last resort: any column with county in its name, but not a code
+    for name in df.columns:
         low = name.lower()
         if "county" in low and "code" not in low and "pcode" not in low:
             return name
@@ -89,7 +98,7 @@ def find_county_column(df: pd.DataFrame) -> str | None:
 def load_facilities() -> tuple[pd.DataFrame, str | None]:
     df = pd.read_parquet(FILES["facilities"])
     if not {"lon", "lat"}.issubset(df.columns):
-        import geopandas as gpd  # only needed if lon and lat were not saved
+        import geopandas as gpd
 
         gdf = gpd.read_parquet(FILES["facilities"]).to_crs("EPSG:4326")
         df["lon"], df["lat"] = gdf.geometry.x, gdf.geometry.y
@@ -105,15 +114,10 @@ def load_facilities() -> tuple[pd.DataFrame, str | None]:
 def load_county_table() -> pd.DataFrame:
     df = pd.read_csv(FILES["county"])
     df["county_key"] = df["county"].map(normalize_name)
-    return df
-
-
-@st.cache_data
-def load_class_summary() -> pd.DataFrame | None:
-    if not FILES["classes"].exists():
-        return None
-    df = pd.read_csv(FILES["classes"])
-    df["county_key"] = df["county"].map(normalize_name)
+    # Alias total_pop so downstream population-per-100k calculations work seamlessly
+    if "total_pop" in df.columns and "pop_2019_calibrated" not in df.columns:
+        df["pop_2019_calibrated"] = df["total_pop"]
+    df["pct_pop_within_60min"] = (df["pct_pop_within_30min"] + df["pct_pop_30_to_60min"]).round(2)
     return df
 
 
@@ -126,28 +130,22 @@ def fit_view(points: pd.DataFrame) -> pdk.ViewState:
     lat_mid, lon_mid = points["lat"].mean(), points["lon"].mean()
     lat_range = points["lat"].max() - points["lat"].min()
     lon_range = points["lon"].max() - points["lon"].min()
-    extent = max(lat_range, lon_range, 0.02)  # a single point still gets a sensible zoom
+    extent = max(lat_range, lon_range, 0.02)
     zoom = math.log2(450 * 360 / (512 * extent)) - 0.3
     return pdk.ViewState(latitude=float(lat_mid), longitude=float(lon_mid), zoom=float(min(max(zoom, 4), 12)))
 
 
 # ---------- load data ----------
-missing = [p.name for k, p in FILES.items() if k != "classes" and not p.exists()]
+missing = [p.name for p in FILES.values() if not p.exists()]
 if missing:
     st.error(
         f"Missing files in {PROCESSED_DIR}: " + ", ".join(missing)
-        + ". Run notebooks 01 and 02 first, then restart the app."
+        + ". Run notebooks 01 and 04 first, then restart the app."
     )
     st.stop()
 
 facilities, county_col_found = load_facilities()
 counties = load_county_table()
-class_summary = load_class_summary()
-if class_summary is not None and {"adequate_max_km", "underserved_max_km"}.issubset(class_summary.columns):
-    CLASS_CUTOFFS_KM = {
-        "adequate": float(class_summary["adequate_max_km"].iloc[0]),
-        "underserved": float(class_summary["underserved_max_km"].iloc[0]),
-    }  # the file knows which cut-offs the notebook used
 
 # ---------- sidebar filters ----------
 available_types = [c for c in CATEGORY_COLOURS if c in set(facilities["facility_category"])]
@@ -179,10 +177,11 @@ selected_types = st.sidebar.multiselect(
     help="The main analysis counts hospital, clinic and doctors. Pharmacies are shown only if you add them.",
 )
 search_text = st.sidebar.text_input("Search facility name", key="search_text", placeholder="for example: referral")
-st.sidebar.button("Reset filters", on_click=reset_filters)
-
-st.sidebar.markdown("---")
 st.sidebar.caption(
+    f"Travel-time tiers (driving + 5 km/h walk): Adequately Served ≤ {TRAVEL_TIME_CUTOFFS_MIN['adequate']:g} min, "
+    f"Underserved {TRAVEL_TIME_CUTOFFS_MIN['adequate']:g}–{TRAVEL_TIME_CUTOFFS_MIN['underserved']:g} min, "
+    f"Severely Underserved > {TRAVEL_TIME_CUTOFFS_MIN['underserved']:g} min, plus Unreachable / Missing."
+)
     f"Provisional levels (straight-line distance): Adequately Served up to {CLASS_CUTOFFS_KM['adequate']:g} km, "
     f"Underserved up to {CLASS_CUTOFFS_KM['underserved']:g} km, Severely Underserved beyond."
 )
@@ -216,8 +215,8 @@ area_label = ", ".join(selected_counties) if selected_counties else "all of Keny
 # ---------- header ----------
 st.title("Kenya Healthcare Accessibility")
 st.caption(
-    "Where are healthcare facilities, and how far do people live from them? "
-    "MVP prototype using OpenStreetMap facilities and straight-line distance."
+    "Where are healthcare facilities, and how long does it take people to reach them? "
+    "Phase 2 road-network travel-time model combining OpenStreetMap driving speeds with 5 km/h off-road walking penalties."
 )
 
 tab_map, tab_county, tab_levels, tab_about = st.tabs(
@@ -300,12 +299,13 @@ with tab_map:
 
 # ---------- tab 2: access by county ----------
 with tab_county:
-    st.subheader("How far do people live from a facility?")
+    st.subheader("How long does it take people to reach a facility?")
     metric_options = {
-        "Share of people within 5 km of a facility (%)": "pct_pop_within_5km_fac",
-        "Average distance to a facility (km)": "w_mean_dist_fac_km",
-        "Median distance to a facility (km)": "w_median_dist_fac_km",
-        "Average distance to a hospital (km)": "w_mean_dist_hosp_km",
+        "Share of people within 60 min of any facility (%)": "pct_pop_within_60min",
+        "Share of people within 30 min of any facility (%)": "pct_pop_within_30min",
+        "Share of people within 60 min of a hospital (%)": "pct_pop_hospital_within_60min",
+        "Pop.-weighted travel time to any facility (min)": "pop_weighted_tt_any_min",
+        "Share over 60 min or unreachable (%)": "pct_pop_not_within_60min",
         "Facilities per 100,000 people": per100k_col,
     }
     metric_options = {k: v for k, v in metric_options.items() if v in counties.columns}
@@ -330,10 +330,13 @@ with tab_county:
 
     show_cols = {
         "county": "County",
-        "pop_2019_calibrated": "People (2019, scaled)",
-        "pct_pop_within_5km_fac": "% within 5 km",
-        "w_mean_dist_fac_km": "Average km to facility",
-        "w_median_dist_fac_km": "Median km to facility",
+        "total_pop": "People (2019, scaled)",
+        "pop_weighted_tt_any_min": "Pop.-weighted travel time (min)",
+        "pct_pop_within_30min": "% within 30 min",
+        "pct_pop_within_60min": "% within 60 min",
+        "pct_pop_over_60min": "% over 60 min",
+        "pct_pop_unreachable": "% unreachable",
+        "pct_pop_hospital_within_60min": "% within 60 min (hospital)",
         count_col: "Mapped facilities (selected types)",
         per100k_col: "Facilities per 100k (selected types)",
     }
@@ -342,42 +345,75 @@ with tab_county:
         table = table[table["County"].map(normalize_name).isin(selected_keys)]
     st.dataframe(table, hide_index=True)
     st.caption(
-        "Distances are straight-line and provisional, and are weighted by where people live. "
-        "They come from notebook 02 and use all mapped facilities, pharmacies included, until that notebook counts only the agreed types. "
-        "Counties with few mapped facilities may look worse served than they are."
+        "Travel times combine OpenStreetMap driving speeds with 5 km/h off-road walking legs at both ends (notebook 04), "
+        "weighted by calibrated 1 km population counts across all 2,663 verified facilities and hospitals."
     )
-
 # ---------- tab 3: access levels ----------
 with tab_levels:
-    st.subheader("Adequately Served, Underserved, Severely Underserved")
+    st.subheader("Adequately Served, Underserved, Severely Underserved, and Unreachable")
     st.write(
-        f"Each 1 km cell is placed in a level by its straight-line distance to the nearest facility: "
-        f"up to {CLASS_CUTOFFS_KM['adequate']:g} km, up to {CLASS_CUTOFFS_KM['underserved']:g} km, or more."
+        f"Each populated 1 km cell is classified by total road-network travel time (driving + 5 km/h off-road walk) "
+        f"to the nearest verified facility: up to {TRAVEL_TIME_CUTOFFS_MIN['adequate']:g} min, "
+        f"{TRAVEL_TIME_CUTOFFS_MIN['adequate']:g}–{TRAVEL_TIME_CUTOFFS_MIN['underserved']:g} min, "
+        f"over {TRAVEL_TIME_CUTOFFS_MIN['underserved']:g} min, or Unreachable / Missing."
     )
-    if class_summary is None:
-        st.info(
-            "The level summary file is not saved yet. Run notebook 03 (the cell that saves "
-            "county_class_summary_mvp.csv) and this tab will fill in."
-        )
-    else:
-        view_df = class_summary[class_summary["county_key"].isin(selected_keys)] if selected_keys else class_summary
-        agg = view_df.groupby("accessibility_class", as_index=False)["pop_2019_calibrated"].sum()
-        agg["accessibility_class"] = pd.Categorical(agg["accessibility_class"], CLASS_ORDER, ordered=True)
-        agg = agg.sort_values("accessibility_class")
-        total = agg["pop_2019_calibrated"].sum()
-        agg["share_of_people_pct"] = (agg["pop_2019_calibrated"] / total * 100).round(1)
 
-        st.caption(f"Area: {area_label}")
-        cols = st.columns(3)
-        for box, (_, row) in zip(cols, agg.iterrows()):
-            box.metric(
-                str(row["accessibility_class"]),
-                f"{row['share_of_people_pct']:.1f}%",
-                f"{money(row['pop_2019_calibrated'])} people",
-                delta_color="off",
-            )
-        st.bar_chart(agg.set_index("accessibility_class")["share_of_people_pct"])
-        st.caption("Shares are of people, not of land area. Most populated land is far from a facility, but few people live there.")
+    tier_specs = [
+        ("Adequately Served", "pct_pop_within_30min"),
+        ("Underserved", "pct_pop_30_to_60min"),
+        ("Severely Underserved", "pct_pop_over_60min"),
+        ("Unreachable / Missing", "pct_pop_unreachable"),
+    ]
+    rows = []
+    for tier_name, pct_col in tier_specs:
+        tier_pop = float((area["total_pop"] * area[pct_col] / 100.0).sum()) if pct_col in area.columns else 0.0
+        tier_pct = (tier_pop / area_pop * 100.0) if area_pop > 0 else 0.0
+        rows.append(
+            {
+                "accessibility_class": tier_name,
+                "population": tier_pop,
+                "share_of_people_pct": round(tier_pct, 2),
+                "colour": CLASS_COLOURS[tier_name],
+            }
+        )
+    agg = pd.DataFrame(rows)
+
+    st.caption(f"Area: {area_label}")
+    cols = st.columns(4)
+    for box, (_, row) in zip(cols, agg.iterrows()):
+        box.metric(
+            str(row["accessibility_class"]),
+            f"{row['share_of_people_pct']:.1f}%",
+            f"{money(row['population'])} people",
+            delta_color="off",
+        )
+
+    tier_chart = (
+        alt.Chart(agg)
+        .mark_bar()
+        .encode(
+            x=alt.X("accessibility_class:N", sort=CLASS_ORDER, title=None),
+            y=alt.Y("share_of_people_pct:Q", title="Share of people (%)"),
+            color=alt.Color(
+                "accessibility_class:N",
+                scale=alt.Scale(
+                    domain=list(CLASS_COLOURS.keys()),
+                    range=list(CLASS_COLOURS.values()),
+                ),
+                legend=None,
+            ),
+            tooltip=[
+                alt.Tooltip("accessibility_class:N", title="Access level"),
+                alt.Tooltip("share_of_people_pct:Q", title="Share of people (%)", format=".2f"),
+                alt.Tooltip("population:Q", title="People", format=",.0f"),
+            ],
+        )
+    )
+    st.altair_chart(tier_chart.properties(width="container", height=320))
+    st.caption(
+        "Shares represent population, not land area. Disconnected road segments or missing routes are kept "
+        "explicitly in Unreachable / Missing rather than folded into Severely Underserved."
+    )
 
 # ---------- tab 4: about the data ----------
 with tab_about:
@@ -386,21 +422,20 @@ with tab_about:
         """
         | Data | Source |
         |---|---|
-        | Healthcare facilities | OpenStreetMap, Kenya extract (Geofabrik), cleaned in notebook 01 |
-        | Population | WorldPop 2020 1 km grid, scaled to the 2019 Census (KNBS) county totals |
+        | Healthcare facilities | OpenStreetMap, Kenya extract (Geofabrik), cleaned in notebook 01 (2,663 verified facilities) |
+        | Road network | Offline Kenya OSM PBF extract (`kenya-261118.osm.pbf`) driving graph (658,248 nodes; 1,679,086 edges), modeled in notebook 04 |
+        | Population | WorldPop 2020 1 km grid, calibrated to the 2019 Kenya Census (KNBS) county totals (47,564,296 people) |
         | Boundaries | Kenya administrative boundary shapefiles (47 counties) |
         """
     )
-    st.subheader("Limits to keep in mind")
+    st.subheader("Methodology & limits to keep in mind")
     st.markdown(
         """
-        - **OpenStreetMap is probably incomplete.** The official Kenya Master Health Facility List has far more entries
-          than our 2,663 mapped facilities, so counties with few mapped facilities may look worse served than they are.
-        - **Straight-line distance is provisional.** Real journeys are longer. Phase 2 replaces it with road travel time.
-        - **Cut-offs are our own choice** (based on the national 5 km benchmark) and are tested in the sensitivity analysis.
-        - **Pharmacies** sell medicine but do not give clinical care. The map hides them by default. The distances from notebook 02 still include them until that notebook is updated.
-        - **Population is scaled** to the 2019 Census, and some counties differ a lot from the WorldPop estimate.
-        - Results are planning estimates, not verified facts.
+        - **Complete trip estimation (Phase 2):** Total travel time combines straight-line walking from the 1 km demand centroid to its nearest road node at **5 km/h**, driving along the directed road network (using OSM `maxspeed` or highway-class speed defaults from 80 km/h on motorways/trunks down to 20 km/h on tracks/service roads), and walking from the destination road node to the facility at **5 km/h**.
+        - **Unreachable cells are explicit:** Grid cells with no valid path on the largest strongly connected driving component are reported separately as **Unreachable / Missing** rather than merged into the >60-minute tier.
+        - **Off-road approximations:** Both walking legs use straight-line Euclidean distances in `EPSG:32737` and do not model footpaths, elevation/terrain, or physical barriers.
+        - **OpenStreetMap completeness:** OSM has fewer entries than Kenya's official Master Health Facility List, so counties with sparse mapping may appear worse served than they are.
+        - **Results are planning estimates**, not real-time routing directions.
         """
     )
     with st.expander("Data check"):
