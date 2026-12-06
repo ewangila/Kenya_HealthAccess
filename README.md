@@ -63,7 +63,7 @@ The pipeline answers three core policy and planning questions:
 * **Artifact Export:** Generates county-level population and cell aggregations (`Data/processed/county_class_summary_mvp.csv`), out-of-fold validation metrics (`Data/processed/baseline_lr_metrics.json`), and cell-level probability predictions (`Data/processed/demand_classified_mvp.parquet`, excluded from Git).
 
 ### National Road-Network Travel-Time Modeling (`Notebooks/04_road_network_travel_time.ipynb`)
-* **Offline Graph Extraction:** Parses the frozen Kenya OpenStreetMap extract (`Data/raw/kenya-261117.osm.pbf`) via `pyrosm`, retaining the largest strongly connected directed driving component (**658,244 nodes** and **1,679,077 directed edges**).
+* **Offline Graph Extraction:** Parses the frozen Kenya OpenStreetMap extract (`Data/raw/kenya-261118.osm.pbf`) via `pyrosm`, retaining the largest strongly connected directed driving component (**658,248 nodes** and **1,679,086 directed edges**).
 * **Deterministic Speed Imputation:** Assigns traversal speeds (`travel_time_min`) using valid OSM `maxspeed` tags with fallback defaults by `highway` class (`80 km/h` motorway/trunk, `65 km/h` primary, `50 km/h` secondary, `40 km/h` tertiary, `30 km/h` residential/unclassified, `20 km/h` service/track).
 * **Dual-End Off-Road Walking Penalties:** Queries a `scipy.spatial.cKDTree` to snap demand centroids (`median: 4,180.4 m`) and health facilities (`median: 62.8 m`) to their nearest road nodes, converting straight-line snap distances into walking times at **5.0 km/h**.
 * **Weighted Virtual-Source Reverse Dijkstra:** Reverses the directed road graph (`networkx`) and connects a virtual source node to every facility's snapped road node weighted by its facility-to-road walking penalty. Single-source Dijkstra computes minimum driving + destination-access times across the entire national network in two dedicated passes (**all verified facilities** and **hospitals only**), before adding origin demand-cell walking times.
@@ -74,9 +74,15 @@ The pipeline answers three core policy and planning questions:
 * Engineers non-leaking spatial neighborhood features (local facility density, nearest-neighbor distances, and regional infrastructure context).
 * Evaluates multiclass classifiers (including **Multinomial Logistic Regression**) using **spatial `GroupKFold` cross-validation** in `src/` so geographically adjacent cells are never split across training and validation folds.
 
-### Interactive Decision-Support Application (`app/`)
-* Deployed at **[Kenya Healthcare Accessibility](https://kenyahealthaccess.streamlit.app/)**.
-* Reads `Data/processed/county_class_summary_mvp.csv` and `Data/processed/baseline_lr_metrics.json` to render county-level accessibility breakdowns, population exposure metrics, and baseline model diagnostics.
+## Interactive Decision-Support Application ( app/ )
+
+- Deployed at [Kenya Healthcare Accessibility](https://kenyahealthaccess.streamlit.app/).
+- Reads lightweight Phase 2 artifacts (`Data/processed/county_accessibility_phase2.csv` and `Data/processed/facilities_clean.parquet`) for fast startup without loading the 663,007-row demand grid.
+- **Interactive Tabs & Filters:**
+  - **Sidebar Filters:** Filter dynamically across all 47 counties, facility categories (`hospital`, `clinic`, `doctors`, `pharmacy`, `other_healthcare`), and facility name search.
+  - **Facility Explorer:** Interactive PyDeck map, KPI cards, facility type/county breakdowns, and downloadable filtered CSV exports.
+  - **Access by County:** County comparisons for 30-minute and 60-minute coverage (any facility and hospitals only), population-weighted mean travel time (minutes), and facility density per 100,000 residents.
+  - **Access Levels:** Population distribution across the four mutually exclusive Phase 2 travel-time tiers (**Adequately Served ≤ 30 min**, **Underserved 30–60 min**, **Severely Underserved > 60 min**, and **Unreachable / Missing**).
 ---
 
 ## Repository Structure
@@ -93,7 +99,7 @@ Kenya_HealthAccess/
 ├── outputs/                                # Generated figures, diagnostic plots & evaluation outputs
 ├── Data/                                   # Data directory (large binaries excluded via .gitignore)
 │   ├── raw/                                # kenya-261117.osm.pbf, WorldPop rasters, KNBS boundaries
-│   └── processed/                          # county_class_summary_mvp.csv, baseline_lr_metrics.json, parquet grids
+│   └── processed/                          # county_accessibility_phase2.csv, facilities_clean.parquet, parquet grids
 ├── Project_Plan.md                         # Business understanding, objectives & milestone roadmap
 ├── environment.local.yml                   # Local Conda environment specification
 ├── requirements.txt                        # Python dependencies for Streamlit Cloud deployment
@@ -108,7 +114,7 @@ Kenya_HealthAccess/
 
 | Dataset | Role in Pipeline | Resolution / Coverage |
 | :--- | :--- | :--- |
-| **OpenStreetMap (Geofabrik PBF)** | Directed driving road network & road hierarchy attributes | National (`658,244` nodes, `1,679,077` edges) |
+| **OpenStreetMap (Geofabrik PBF)** | Directed driving road network & road hierarchy attributes | National (`658,248` nodes, `1,679,086` edges) |
 | **WorldPop (2020 UN-Adjusted)** | Gridded population distribution | 1 km² grid (`663,007` populated cells) |
 | **KNBS (2019 Census)** | County population calibration totals & administrative boundaries | 47 Kenyan counties (`47,564,296` total population) |
 | **Verified Health Facility Registry** | Georeferenced facility & hospital destinations | `2,663` verified facilities across Kenya |
