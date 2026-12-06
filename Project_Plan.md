@@ -178,60 +178,81 @@ Days 1–7 follow the one-week MVP in the project proposal, which includes the L
 ## Repository Structure
 ```
 kenya-healthcare-accessibility/
-│
 ├── .gitignore
-├── PROJECT_PLAN.md
-├── README.md
-├── constants.py              # Paths, thresholds, speeds, parameters
-├── environment.yml           # Shared conda environment
-├── main.py                   # Full pipeline runner
-│
-├── app/
-│   └── streamlit_app.py      # Interactive decision-support dashboard
-│
 ├── Data/
-│   ├── processed/            # Clean outputs
-│   │   ├── source_log.json
-│   │   ├── facilities_raw.parquet
-│   │   ├── facilities_clean.parquet
+│   ├── processed/
+│   │   ├── county_accessibility_provisional.csv
+│   │   ├── county_class_summary_mvp.csv
 │   │   ├── demand_grid_1km.parquet
-│   │   └── county_accessibility_provisional.csv
-│   └── raw/                  # Original data (not committed)
-│       ├── kenya-261117.osm.pbf
-│       ├── boundaries/       # ken_admin0, ken_admin1 shapefiles
-│       ├── 2019 Census tables
-│       └── WorldPop 1 km raster
-│
-├── figures/                  # Generated maps and charts
-│
-├── models/                   # Saved models
-│
-├── notebooks/
+│   │   ├── facilities_clean.parquet
+│   │   ├── facilities_raw.parquet
+│   │   └── source_log.json
+│   ├── processed.zip
+│   └── raw/
+│       ├── 2019-Kenya-population-and-Housing-Census-Population-households-density-by-administrative-units.xlsx
+│       ├── 2019-Kenya-population-and-Housing-Census-Population-households-density-by-county.xlsx
+│       ├── 2019-Kenya-population-and-Housing-Census-Population-households-density-by-sub-county.xlsx
+│       ├── boundaries/
+│       │   ├── ken_admin0.cpg
+│       │   ├── ken_admin0.dbf
+│       │   ├── ken_admin0.prj
+│       │   ├── ken_admin0.shp
+│       │   ├── ken_admin0.shx
+│       │   ├── ken_admin1.cpg
+│       │   ├── ken_admin1.dbf
+│       │   ├── ken_admin1.prj
+│       │   ├── ken_admin1.shp
+│       │   ├── ken_admin1.shx
+│       │   ├── ken_admin2.cpg
+│       │   ├── ken_admin2.dbf
+│       │   ├── ken_admin2.prj
+│       │   ├── ken_admin2.shp
+│       │   ├── ken_admin2.shx
+│       │   ├── ken_adminlines.cpg
+│       │   ├── ken_adminlines.dbf
+│       │   ├── ken_adminlines.prj
+│       │   ├── ken_adminlines.shp
+│       │   ├── ken_adminlines.shx
+│       │   ├── ken_adminpoints.cpg
+│       │   ├── ken_adminpoints.dbf
+│       │   ├── ken_adminpoints.prj
+│       │   ├── ken_adminpoints.shp
+│       │   └── ken_adminpoints.shx
+│       ├── ken_admin_boundaries.xlsx
+│       ├── ken_ppp_2020_1km_Aggregated_UNadj.tif
+│       └── kenya-261117.osm.pbf
+├── LICENSE
+├── Notebooks/
+│   ├── 00_business_understanding.ipynb
 │   ├── 01_healthcare_facilities.ipynb
 │   ├── 02_population_demand_grid.ipynb
-│   ├── 03_boundaries.ipynb
-│   ├── 04_accessibility_classes.ipynb
-│   ├── 05_baseline_model.ipynb
-│   ├── 06_mvp_evaluation.ipynb
-│   ├── 07_road_network_travel_time.ipynb
-│   ├── 08_model_comparison.ipynb
-│   ├── 09_clustering.ipynb
-│   ├── 10_mclp_optimization.ipynb
-│   └── 11_final_report.ipynb
-│
-├── presentation/
-│
-├── scripts/                  # Production wrappers for the notebooks
-│
-├── src/
-│   ├── evaluation.py
-│   ├── feature_engineering.py
-│   ├── network.py
-│   ├── optimization.py
-│   └── utils.py
-│
-├── tableau/                  # Tableau exports
-│   └── prep_tableau_data.py
-│
-└── api/                      # Stretch goal: FastAPI scenario-query service
+│   ├── 03_accessibility_baseline_ml.ipynb
+│   ├── 04_road_network_travel_time.ipynb
+│   ├── 05_accessibility_modelling.ipynb
+│   └── 06_clustering.ipynb
+├── Project_Plan.md
+├── app/
+│   ├── requirements.txt
+│   └── streamlit_app.py
+├── environment.yml
+├── outputs/
+│   └── 06_clustering_evaluation/
+│       ├── classification_best_model_confusion_matrix.csv
+│       ├── classification_best_model_per_class.csv
+│       ├── classification_cv_comparison.csv
+│       ├── classification_unseen_test_comparison.csv
+│       ├── clustering_evaluation_stability.csv
+│       ├── clustering_noise_by_county.csv
+│       ├── confusion_matrix_unseen_counties.png
+│       ├── county_network_vs_mvp_proxy.csv
+│       ├── mclp_budget_threshold_evaluation.csv
+│       ├── mclp_coverage_curves.png
+│       ├── mclp_network_vs_mvp_proxy.csv
+│       └── sensitivity_thresholds_speeds_proxy.csv
+├── repo_structure.txt
+└── src/
+    ├── __init__.py
+    ├── constants.py
+    ├── evaluation.py
+    └── feature_engineering.py
 ```
