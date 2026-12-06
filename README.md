@@ -3,7 +3,8 @@
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Geospatial](https://img.shields.io/badge/GIS-OSM%20%7C%20WorldPop%20%7C%20KNBS-2E8B57)](#data-sources)
-[![Streamlit App](https://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](#4-interactive-decision-support-application)
+[![Streamlit App](https://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://kenyahealthaccess.streamlit.app/)
+[![Tableau Dashboard](https://img.shields.io/badge/Dashboard-Tableau-E97627?logo=tableau&logoColor=white)](https://public.tableau.com/app/profile/bryan.anunda/viz/KenyaHealthcareAccessibilityDashboard_17965444801980/KenyaHealthcareAccessibilityOverview_)
 
 **Geospatial machine learning and road-network routing pipeline evaluating healthcare facility accessibility across all 47 Kenyan counties using OpenStreetMap infrastructure, WorldPop population grids, and KNBS census data.**
 
