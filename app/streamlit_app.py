@@ -177,15 +177,14 @@ selected_types = st.sidebar.multiselect(
     help="The main analysis counts hospital, clinic and doctors. Pharmacies are shown only if you add them.",
 )
 search_text = st.sidebar.text_input("Search facility name", key="search_text", placeholder="for example: referral")
+st.sidebar.button("Reset filters", on_click=reset_filters)
+
+st.sidebar.markdown("---")
 st.sidebar.caption(
     f"Travel-time tiers (driving + 5 km/h walk): Adequately Served ≤ {TRAVEL_TIME_CUTOFFS_MIN['adequate']:g} min, "
     f"Underserved {TRAVEL_TIME_CUTOFFS_MIN['adequate']:g}–{TRAVEL_TIME_CUTOFFS_MIN['underserved']:g} min, "
     f"Severely Underserved > {TRAVEL_TIME_CUTOFFS_MIN['underserved']:g} min, plus Unreachable / Missing."
 )
-    f"Provisional levels (straight-line distance): Adequately Served up to {CLASS_CUTOFFS_KM['adequate']:g} km, "
-    f"Underserved up to {CLASS_CUTOFFS_KM['underserved']:g} km, Severely Underserved beyond."
-)
-
 selected_keys = {normalize_name(c) for c in selected_counties}
 has_county_data = county_col_found is not None and facilities["county_key"].ne("").any()
 if selected_keys and not has_county_data:
