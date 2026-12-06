@@ -1,0 +1,125 @@
+Tableau Dashboard Report: Kenya Healthcare Accessibility and Optimization
+
+1. Purpose
+
+The Tableau dashboards present the results of the Kenya Healthcare
+Accessibility project in an interactive and easy-to-understand format.
+They help users explore the geographical distribution of mapped
+healthcare facilities, identify areas with potential access gaps, and
+compare modelled facility-location improvement scenarios.
+
+The dashboards are designed to communicate the analysis to stakeholders
+such as county governments, health planners, and project team members.
+
+2. Dashboard 1: Kenya Healthcare Accessibility Overview
+
+Purpose: Show the existing geographical accessibility situation across
+Kenya’s 47 counties.
+
+The dashboard contains three main visualizations:
+
+-   National Population Distribution by Healthcare Travel Time: Shows
+    how the population is distributed across the modelled travel-time
+    categories: within 30 minutes, 30–60 minutes, and over 60 minutes.
+-   County Population Beyond 60 Minutes from Healthcare: Compares
+    counties by the share of their population located more than 60
+    minutes from a mapped healthcare facility. The counties are ordered
+    to make higher-access-gap areas easier to identify.
+-   Mapped Healthcare Facilities Across Kenya: Displays the mapped
+    healthcare facilities geographically, with different colours
+    representing facility categories such as hospitals, clinics,
+    pharmacies, doctors, and other facilities.
+
+Interactivity: The County filter allows users to focus on a selected
+county in the county comparison and facility map. The Facility Category
+filter allows users to display selected facility types on the map. The
+national population distribution remains unchanged when a county is
+selected because it represents the national picture.
+
+3. Dashboard 2: Healthcare Access Optimization and Model Comparison
+
+Purpose: Present the modelled opportunities for improving population
+coverage and compare the straight-line MVP approach with the
+road-network approach.
+
+The dashboard contains three main visualizations:
+
+-   MCLP Budget Scenarios: Compares population coverage under different
+    facility-location budgets (p = 0, 10, 25, 50, and 100) and
+    travel-time thresholds (30, 45, and 60 minutes). This helps users
+    examine how the number of proposed additional facilities and the
+    selected travel-time threshold affect modelled coverage.
+-   Network vs MVP Comparison: Compares baseline and optimized coverage
+    using the straight-line MVP proxy and the road-network travel-time
+    approach.
+-   County-Level Network vs MVP Comparison: Shows how the two approaches
+    compare across individual counties, allowing users to examine
+    geographical differences rather than relying only on national
+    results.
+
+Interactivity: The Threshold filter changes the travel-time threshold
+displayed in the MCLP Budget Scenarios chart. Selecting a county in the
+county-level comparison highlights or filters the county-level view
+without changing the other comparison charts. Users can return to the
+full national view by resetting the filters to All.
+
+4. Key Findings Communicated by the Dashboards
+
+The following are model outputs for specific scenarios, not observed
+improvements in real-world healthcare access.
+
+Model comparison at p = 50 and T = 60 minutes
+
+  Approach              Baseline coverage   Optimized coverage              Improvement
+  ------------------- ------------------- -------------------- ------------------------
+  Straight-line MVP                94.07%               96.77%   2.70 percentage points
+  Road network                     96.31%               97.42%   1.11 percentage points
+
+For this scenario, both approaches show increased modelled population
+coverage after optimization. The road-network approach estimates travel
+using the mapped road network, while the MVP approach uses straight-line
+distance as a simpler proxy.
+
+Road-network budget scenarios at T = 30 minutes
+
+  Scenario                            Population coverage
+  --------------------------------- ---------------------
+  Baseline (p = 0)                                 92.13%
+  10 proposed facilities (p = 10)                  92.71%
+  25 proposed facilities (p = 25)                  93.29%
+
+These results illustrate how the modelled coverage changes as the number
+of proposed facilities increases under the 30-minute threshold.
+
+5. Dashboard Design and Interpretation
+
+The dashboards use titles, labels, legends, filters, and consistent
+layouts to make the visualizations easier to interpret. The first
+dashboard focuses on the current modelled accessibility picture, while
+the second focuses on optimization scenarios and model comparison.
+
+The filters support exploration without requiring users to work directly
+with the underlying datasets. The maps provide geographical context,
+while the charts make it easier to compare national and county-level
+patterns.
+
+The results should be interpreted with the project’s data and modelling
+limitations in mind. OpenStreetMap data may not contain every healthcare
+facility or road. Road-network travel times depend on assumed travel
+speeds and mapped road conditions. The analysis estimates geographical
+accessibility; it does not measure actual service availability, facility
+capacity, quality of care, or whether people use a facility. Proposed
+locations are optimization scenarios, not confirmed construction sites.
+
+6. Conclusion
+
+The two Tableau dashboards turn the project’s geospatial analysis and
+optimization outputs into an interactive presentation. Dashboard 1 helps
+users explore the existing modelled distribution of healthcare access
+and facilities. Dashboard 2 helps users compare accessibility approaches
+and examine potential improvements under different planning scenarios.
+
+Tableau Public:
+https://public.tableau.com:9443/views/KenyaHealthcareAccessibilityDashboard_17965444801980/AccessibilityGapsOptimization?:language=en-US&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link
+
+Data attribution: © OpenStreetMap contributors.
