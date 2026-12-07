@@ -1,12 +1,19 @@
-"""Kenya Healthcare Accessibility: Streamlit dashboard (Phase 2 travel-time model).
+"""Kenya Healthcare Accessibility: Interactive travel-time dashboard & ML tier predictor.
 
 Run from the project folder:
     streamlit run app/streamlit_app.py
 
-Reads only small files from Data/processed/, so it starts fast and does not need
-the 663,007-row demand grid:
-    facilities_clean.parquet          (notebook 01)
-    county_accessibility_phase2.csv   (notebook 04)
+Reads lightweight processed files from Data/processed/ and the trained Random Forest
+pipeline from models/rf_accessibility_pipeline.joblib:
+    facilities_clean.parquet              (notebook 01)
+    county_accessibility_phase2.csv       (notebook 04)
+    rf_accessibility_pipeline.joblib      (notebook 05)
+    mclp_evaluation.csv                   (notebook 06)
+    mclp_candidates.csv                   (notebook 06)
+    underserved_clusters_summary.csv      (notebook 06)
+    sensitivity_analysis.csv              (notebook 06)
+    county_network_vs_proxy.csv           (notebook 06)
+    model_test_comparison.csv             (notebook 06)
 
 Filters (sidebar): counties (pick one or several), facility types, facility name search.
 Every tab, the map and the numbers follow the filters.
@@ -15,23 +22,31 @@ Every tab, the map and the numbers follow the filters.
 from __future__ import annotations
 
 import math
-import re
 from pathlib import Path
+import re
+import sys
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 import altair as alt
+import joblib
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-BASE_DIR = Path(__file__).resolve().parents[1]
+from src.predict import predict_accessibility
 
 
 def find_processed_dir() -> Path:
     """Notebooks save to Data/processed next to wherever they were run, so look in both places."""
     for folder in [
         BASE_DIR / "Data" / "processed",
+        BASE_DIR / "data" / "processed",
         BASE_DIR / "Notebooks" / "Data" / "processed",
         BASE_DIR / "notebooks" / "Data" / "processed",
+        BASE_DIR / "notebooks" / "data" / "processed",
     ]:
         if (folder / "facilities_clean.parquet").exists():
             return folder
@@ -47,6 +62,13 @@ COUNTED_CATEGORIES = ["hospital", "clinic", "doctors"]         # pharmacy and ot
 FILES = {
     "facilities": PROCESSED_DIR / "facilities_clean.parquet",
     "county": PROCESSED_DIR / "county_accessibility_phase2.csv",
+    "model": BASE_DIR / "models" / "rf_accessibility_pipeline.joblib",
+    "mclp_eval": PROCESSED_DIR / "mclp_evaluation.csv",
+    "mclp_candidates": PROCESSED_DIR / "mclp_candidates.csv",
+    "clusters": PROCESSED_DIR / "underserved_clusters_summary.csv",
+    "sensitivity": PROCESSED_DIR / "sensitivity_analysis.csv",
+    "network_vs_proxy": PROCESSED_DIR / "county_network_vs_proxy.csv",
+    "model_comp": PROCESSED_DIR / "model_test_comparison.csv",
 }
 
 CATEGORY_COLOURS = {
@@ -67,6 +89,11 @@ CLASS_COLOURS = {
     "Underserved": "#f9a825",
     "Severely Underserved": "#c62828",
     "Unreachable / Missing": "#616161",
+}
+PRED_CLASS_COLOURS = {
+    "Adequately served": "#2e7d32",
+    "Underserved": "#f9a825",
+    "Severely underserved": "#c62828",
 }
 
 st.set_page_config(page_title="Kenya Healthcare Accessibility", page_icon="🏥", layout="wide")
@@ -114,11 +141,29 @@ def load_facilities() -> tuple[pd.DataFrame, str | None]:
 def load_county_table() -> pd.DataFrame:
     df = pd.read_csv(FILES["county"])
     df["county_key"] = df["county"].map(normalize_name)
-    # Alias total_pop so downstream population-per-100k calculations work seamlessly
     if "total_pop" in df.columns and "pop_2019_calibrated" not in df.columns:
         df["pop_2019_calibrated"] = df["total_pop"]
     df["pct_pop_within_60min"] = (df["pct_pop_within_30min"] + df["pct_pop_30_to_60min"]).round(2)
     return df
+
+
+@st.cache_data
+def load_optional_csv(path: Path) -> pd.DataFrame | None:
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    if "county" in df.columns:
+        df["county_key"] = df["county"].map(normalize_name)
+    if "lat_bin" in df.columns and "lat" not in df.columns:
+        df["lat"] = df["lat_bin"]
+    if "lon_bin" in df.columns and "lon" not in df.columns:
+        df["lon"] = df["lon_bin"]
+    return df
+
+
+@st.cache_resource
+def load_accessibility_model():
+    return joblib.load(FILES["model"])
 
 
 def money(n: float) -> str:
@@ -135,17 +180,25 @@ def fit_view(points: pd.DataFrame) -> pdk.ViewState:
     return pdk.ViewState(latitude=float(lat_mid), longitude=float(lon_mid), zoom=float(min(max(zoom, 4), 12)))
 
 
-# ---------- load data ----------
-missing = [p.name for p in FILES.values() if not p.exists()]
-if missing:
+# ---------- load data & model ----------
+missing_core = [p.name for k in ("facilities", "county") if not (p := FILES[k]).exists()]
+if missing_core:
     st.error(
-        f"Missing files in {PROCESSED_DIR}: " + ", ".join(missing)
+        f"Missing files in {PROCESSED_DIR}: " + ", ".join(missing_core)
         + ". Run notebooks 01 and 04 first, then restart the app."
     )
     st.stop()
 
 facilities, county_col_found = load_facilities()
 counties = load_county_table()
+model_pipeline = load_accessibility_model() if FILES["model"].exists() else None
+
+mclp_eval_df = load_optional_csv(FILES["mclp_eval"])
+mclp_candidates_df = load_optional_csv(FILES["mclp_candidates"])
+clusters_df = load_optional_csv(FILES["clusters"])
+sensitivity_df = load_optional_csv(FILES["sensitivity"])
+network_vs_proxy_df = load_optional_csv(FILES["network_vs_proxy"])
+model_comp_df = load_optional_csv(FILES["model_comp"])
 
 # ---------- sidebar filters ----------
 available_types = [c for c in CATEGORY_COLOURS if c in set(facilities["facility_category"])]
@@ -197,7 +250,6 @@ if selected_keys and has_county_data:
 if search_text.strip():
     fac_view = fac_view[fac_view["name"].str.contains(search_text.strip(), case=False, na=False, regex=False)]
 
-# Facility counts by county follow the selected types, so they match the map
 if has_county_data:
     type_counts = facilities[facilities["facility_category"].isin(selected_types)].groupby("county_key").size()
     counties["facilities_selected"] = counties["county_key"].map(type_counts).fillna(0).astype(int)
@@ -218,8 +270,15 @@ st.caption(
     "Phase 2 road-network travel-time model combining OpenStreetMap driving speeds with 5 km/h off-road walking penalties."
 )
 
-tab_map, tab_county, tab_levels, tab_about = st.tabs(
-    ["Facility Explorer", "Access by county", "Access levels", "About the data"]
+tab_map, tab_county, tab_levels, tab_predict, tab_opt, tab_about = st.tabs(
+    [
+        "Facility Explorer",
+        "Access by county",
+        "Access levels",
+        "Accessibility Predictor",
+        "Optimization & Clusters",
+        "About the data",
+    ]
 )
 
 # ---------- tab 1: facility explorer ----------
@@ -259,11 +318,10 @@ with tab_map:
             tooltip={"text": "{name}\n{facility_category}\n{county_label}"},
             map_style="light",
         )
-        # A new key for each set of filters makes the map re-centre on the filtered facilities
         map_key = "map-" + str(abs(hash((tuple(sorted(selected_keys)), tuple(selected_types), search_text.strip()))))
         try:
             st.pydeck_chart(deck, key=map_key)
-        except TypeError:  # older Streamlit without the key option: upgrade with pip install -U streamlit
+        except TypeError:
             st.pydeck_chart(deck)
 
         legend = "  ".join(
@@ -347,6 +405,7 @@ with tab_county:
         "Travel times combine OpenStreetMap driving speeds with 5 km/h off-road walking legs at both ends (notebook 04), "
         "weighted by calibrated 1 km population counts across all 2,663 verified facilities and hospitals."
     )
+
 # ---------- tab 3: access levels ----------
 with tab_levels:
     st.subheader("Adequately Served, Underserved, Severely Underserved, and Unreachable")
@@ -414,7 +473,270 @@ with tab_levels:
         "explicitly in Unreachable / Missing rather than folded into Severely Underserved."
     )
 
-# ---------- tab 4: about the data ----------
+# ---------- tab 4: accessibility predictor ----------
+with tab_predict:
+    st.subheader("Healthcare Accessibility Tier Predictor")
+    st.write(
+        "Predict whether a 1 km² location is **Adequately served** (≤ 30 min), **Underserved** (30–60 min), "
+        "or **Severely underserved** (> 60 min) using the trained Random Forest classifier."
+    )
+
+    if model_pipeline is None:
+        st.warning(
+            f"Model file not found at `{FILES['model']}`. Export `rf_accessibility_pipeline.joblib` from notebook 05 first."
+        )
+    else:
+        county_choices = sorted(counties["county"].unique().tolist())
+        default_idx = (
+            county_choices.index(selected_counties[0])
+            if selected_counties and selected_counties[0] in county_choices
+            else 0
+        )
+        pred_county = st.selectbox("Select county", county_choices, index=default_idx)
+
+        county_facs = facilities[facilities["county_key"] == normalize_name(pred_county)]
+        default_lat = float(county_facs["lat"].median()) if not county_facs.empty else -1.2864
+        default_lon = float(county_facs["lon"].median()) if not county_facs.empty else 36.8172
+
+        with st.form("accessibility_prediction_form"):
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                pred_lat = st.number_input(
+                    "Latitude",
+                    min_value=-5.0,
+                    max_value=5.5,
+                    value=round(default_lat, 4),
+                    format="%.4f",
+                    key=f"pred_lat_{pred_county}",
+                )
+            with col2:
+                pred_lon = st.number_input(
+                    "Longitude",
+                    min_value=33.5,
+                    max_value=42.0,
+                    value=round(default_lon, 4),
+                    format="%.4f",
+                    key=f"pred_lon_{pred_county}",
+                )
+            with col3:
+                pred_pop = st.number_input(
+                    "1 km² Cell Population",
+                    min_value=0.0,
+                    max_value=200000.0,
+                    value=250.0,
+                    step=50.0,
+                )
+
+            submitted = st.form_submit_button("Predict Accessibility Tier")
+
+        if submitted:
+            result = predict_accessibility(
+                model_pipeline,
+                county=pred_county,
+                lat=pred_lat,
+                lon=pred_lon,
+                population=pred_pop,
+            )
+
+            res_left, res_right = st.columns([1, 2])
+            with res_left:
+                st.metric("Predicted Tier", result["tier"])
+                st.caption(
+                    f"Location: **{pred_county}** (`{pred_lat:.4f}`, `{pred_lon:.4f}`) · "
+                    f"Population: **{money(pred_pop)}**"
+                )
+
+            with res_right:
+                prob_df = pd.DataFrame(
+                    [
+                        {
+                            "Tier": tier,
+                            "Confidence (%)": conf,
+                            "Colour": PRED_CLASS_COLOURS.get(tier, "#1f77b4"),
+                        }
+                        for tier, conf in result["probabilities"].items()
+                    ]
+                )
+                prob_chart = (
+                    alt.Chart(prob_df)
+                    .mark_bar()
+                    .encode(
+                        x=alt.X(
+                            "Tier:N",
+                            sort=["Adequately served", "Underserved", "Severely underserved"],
+                            title=None,
+                        ),
+                        y=alt.Y("Confidence (%):Q", scale=alt.Scale(domain=[0, 100]), title="Confidence (%)"),
+                        color=alt.Color(
+                            "Tier:N",
+                            scale=alt.Scale(
+                                domain=list(PRED_CLASS_COLOURS.keys()),
+                                range=list(PRED_CLASS_COLOURS.values()),
+                            ),
+                            legend=None,
+                        ),
+                        tooltip=[
+                            alt.Tooltip("Tier:N", title="Accessibility Tier"),
+                            alt.Tooltip("Confidence (%):Q", title="Probability (%)", format=".1f"),
+                        ],
+                    )
+                )
+                st.altair_chart(prob_chart.properties(width="container", height=240))
+
+# ---------- tab 5: optimization & clusters ----------
+with tab_opt:
+    st.subheader("Maximal Covering Location Problem (MCLP) & Spatial Clustering")
+    st.write(
+        "Optimal new facility placement using greedy MCLP over high-burden demand nodes, paired with "
+        "HDBSCAN spatial clustering of underserved populations (notebook 06)."
+    )
+
+    if mclp_eval_df is None and clusters_df is None:
+        st.info("Export Notebook 06 summary CSVs into `Data/processed/` to view optimization and clustering results.")
+    else:
+        # 1. MCLP Facility Placement Scenarios
+        if mclp_eval_df is not None:
+            st.markdown("#### 1. Optimal New Facility Placement (MCLP)")
+            scenarios = mclp_eval_df["scenario"].unique().tolist()
+            sel_scenario = st.selectbox("Optimization scenario", scenarios)
+            scen_df = mclp_eval_df[mclp_eval_df["scenario"] == sel_scenario].sort_values("budget_p")
+
+            budgets = scen_df["budget_p"].astype(int).tolist()
+            sel_budget = st.select_slider(
+                "Number of new facilities to place (budget p)",
+                options=budgets,
+                value=budgets[-1],
+            )
+            row_p = scen_df[scen_df["budget_p"] == sel_budget].iloc[0]
+
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Baseline Coverage", f"{row_p['baseline_coverage_pct']:.2f}%")
+            m2.metric(
+                f"Optimized Coverage (p={sel_budget})",
+                f"{row_p['optimized_coverage_pct']:.2f}%",
+                f"+{row_p['coverage_lift_pp']:.2f} pp",
+            )
+            m3.metric("Additional People Covered", money(row_p["additional_pop_covered"]))
+            m4.metric("Coverage Threshold", f"{int(row_p['threshold_min'])} min")
+
+            gain_chart = (
+                alt.Chart(scen_df)
+                .mark_line(point=True, strokeWidth=3)
+                .encode(
+                    x=alt.X("budget_p:O", title="New Facilities Added (p)"),
+                    y=alt.Y("additional_pop_covered:Q", title="Additional Population Covered"),
+                    tooltip=[
+                        alt.Tooltip("budget_p:Q", title="New Facilities (p)"),
+                        alt.Tooltip("additional_pop_covered:Q", title="Additional People Covered", format=",.0f"),
+                        alt.Tooltip("optimized_coverage_pct:Q", title="Optimized Coverage (%)", format=".2f"),
+                        alt.Tooltip("coverage_lift_pp:Q", title="Coverage Lift (pp)", format="+.2f"),
+                    ],
+                )
+            )
+            st.altair_chart(gain_chart.properties(width="container", height=260))
+
+        # 2. Candidate Sites & HDBSCAN Underserved Clusters Map
+        if mclp_candidates_df is not None or clusters_df is not None:
+            st.markdown("#### 2. Priority Candidate Sites & Underserved Demand Clusters")
+            cand_view = mclp_candidates_df.copy() if mclp_candidates_df is not None else pd.DataFrame()
+            clust_view = clusters_df.copy() if clusters_df is not None else pd.DataFrame()
+
+            if selected_keys:
+                if not cand_view.empty and "county_key" in cand_view.columns:
+                    cand_view = cand_view[cand_view["county_key"].isin(selected_keys)]
+                if not clust_view.empty and "county_key" in clust_view.columns:
+                    clust_view = clust_view[clust_view["county_key"].isin(selected_keys)]
+
+            layers = []
+            view_points = []
+
+            if not cand_view.empty and {"lat", "lon"}.issubset(cand_view.columns):
+                cand_view["tooltip_label"] = (
+                    "Candidate Site (" + cand_view["county"].astype(str) + ")\n"
+                    + "Node Pop: " + cand_view["population"].round(0).astype(int).astype(str) + "\n"
+                    + "Network TT: " + cand_view["tt_network_min"].round(1).astype(str) + " min"
+                )
+                layers.append(
+                    pdk.Layer(
+                        "ScatterplotLayer",
+                        data=cand_view[["lon", "lat", "tooltip_label"]],
+                        get_position="[lon, lat]",
+                        get_fill_color=[21, 101, 192, 210],
+                        get_radius=4500,
+                        radius_min_pixels=5,
+                        pickable=True,
+                    )
+                )
+                view_points.append(cand_view[["lat", "lon"]])
+
+            if not clust_view.empty and {"lat", "lon"}.issubset(clust_view.columns):
+                cluster_id_col = clust_view.columns[0]
+                clust_view["tooltip_label"] = (
+                    "HDBSCAN Cluster #" + clust_view[cluster_id_col].astype(str)
+                    + " (" + clust_view["county"].astype(str) + ")\n"
+                    + "Sample Pop: " + clust_view["sample_pop"].round(0).astype(int).astype(str) + "\n"
+                    + "Mean TT: " + clust_view["mean_tt_min"].round(1).astype(str) + " min"
+                )
+                layers.append(
+                    pdk.Layer(
+                        "ScatterplotLayer",
+                        data=clust_view[["lon", "lat", "tooltip_label"]],
+                        get_position="[lon, lat]",
+                        get_fill_color=[216, 67, 21, 210],
+                        get_radius=7500,
+                        radius_min_pixels=7,
+                        pickable=True,
+                    )
+                )
+                view_points.append(clust_view[["lat", "lon"]])
+
+            if layers:
+                combined_pts = pd.concat(view_points, ignore_index=True)
+                opt_deck = pdk.Deck(
+                    layers=layers,
+                    initial_view_state=fit_view(combined_pts),
+                    tooltip={"text": "{tooltip_label}"},
+                    map_style="light",
+                )
+                st.pydeck_chart(opt_deck)
+                st.markdown(
+                    "<span style='color:rgb(21,101,192)'>●</span> Top MCLP Candidate Sites &nbsp;&nbsp; "
+                    "<span style='color:rgb(216,67,21)'>●</span> HDBSCAN Underserved Cluster Centroids",
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.info("No candidate sites or cluster centroids match the selected county filter.")
+
+            left_t, right_t = st.columns(2)
+            if not clust_view.empty:
+                left_t.markdown("**Underserved Demand Clusters (HDBSCAN)**")
+                show_c = [c for c in clust_view.columns if c not in ("county_key", "tooltip_label")]
+                left_t.dataframe(clust_view[show_c], hide_index=True)
+            if not cand_view.empty:
+                right_t.markdown("**Top Candidate Locations (by Node Demand)**")
+                show_cand = [c for c in ["county", "lat", "lon", "population", "tt_network_min", "drive_min", "offroad_min"] if c in cand_view.columns]
+                right_t.dataframe(cand_view[show_cand].head(20), hide_index=True)
+
+        # 3. Sensitivity & Network vs Straight-Line Comparison
+        if sensitivity_df is not None or network_vs_proxy_df is not None:
+            with st.expander("Sensitivity Analysis & Network vs. Straight-Line Proxy Comparison"):
+                if sensitivity_df is not None:
+                    st.markdown("**Travel-Speed & Threshold Sensitivity Scenarios**")
+                    st.dataframe(sensitivity_df, hide_index=True)
+                if network_vs_proxy_df is not None:
+                    st.markdown("**County Coverage: Road Network vs. Straight-Line Proxy**")
+                    comp_cols = [
+                        c for c in [
+                            "county", "total_pop", "network_cov_60_pct", "mvp_proxy_cov_60_pct",
+                            "median_network_tt_min", "median_mvp_tt_min"
+                        ] if c in network_vs_proxy_df.columns
+                    ]
+                    comp_view = network_vs_proxy_df[comp_cols]
+                    if selected_keys and "county_key" in network_vs_proxy_df.columns:
+                        comp_view = comp_view[network_vs_proxy_df["county_key"].isin(selected_keys)]
+                    st.dataframe(comp_view, hide_index=True)
+
+# ---------- tab 6: about the data ----------
 with tab_about:
     st.subheader("Data sources")
     st.markdown(
@@ -427,6 +749,11 @@ with tab_about:
         | Boundaries | Kenya administrative boundary shapefiles (47 counties) |
         """
     )
+
+    if model_comp_df is not None:
+        st.subheader("Out-of-Sample Classifier Benchmarks (GroupShuffleSplit)")
+        st.dataframe(model_comp_df, hide_index=True)
+
     st.subheader("Methodology & limits to keep in mind")
     st.markdown(
         """
@@ -439,6 +766,7 @@ with tab_about:
     )
     with st.expander("Data check"):
         st.write(f"Data folder: `{PROCESSED_DIR}`")
+        st.write(f"Model path: `{FILES['model']}` (`{'Loaded' if model_pipeline is not None else 'Missing'}`)")
         st.write(f"County column in the facility file: `{county_col_found}`")
         st.write(f"Facilities with a county: {int(facilities['county_key'].ne('').sum()):,} of {len(facilities):,}")
     st.caption("Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).")
