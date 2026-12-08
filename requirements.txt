@@ -18,3 +18,7 @@ jupyter>=1.0.0
 ipykernel>=6.29.0
 requests>=2.31.0
 tqdm>=4.66.0
+
+streamlit-folium
+folium
+scipy

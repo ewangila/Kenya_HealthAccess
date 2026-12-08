@@ -36,7 +36,7 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-from src.predict import predict_accessibility
+from src.predictor_ui import render_predictor_tab
 
 
 def find_processed_dir() -> Path:
@@ -475,113 +475,7 @@ with tab_levels:
 
 # ---------- tab 4: accessibility predictor ----------
 with tab_predict:
-    st.subheader("Healthcare Accessibility Tier Predictor")
-    st.write(
-        "Predict whether a 1 km² location is **Adequately served** (≤ 30 min), **Underserved** (30–60 min), "
-        "or **Severely underserved** (> 60 min) using the trained Random Forest classifier."
-    )
-
-    if model_pipeline is None:
-        st.warning(
-            f"Model file not found at `{FILES['model']}`. Export `rf_accessibility_pipeline.joblib` from notebook 05 first."
-        )
-    else:
-        county_choices = sorted(counties["county"].unique().tolist())
-        default_idx = (
-            county_choices.index(selected_counties[0])
-            if selected_counties and selected_counties[0] in county_choices
-            else 0
-        )
-        pred_county = st.selectbox("Select county", county_choices, index=default_idx)
-
-        county_facs = facilities[facilities["county_key"] == normalize_name(pred_county)]
-        default_lat = float(county_facs["lat"].median()) if not county_facs.empty else -1.2864
-        default_lon = float(county_facs["lon"].median()) if not county_facs.empty else 36.8172
-
-        with st.form("accessibility_prediction_form"):
-            col1, col2, col3 = st.columns(3)
-            with col1:
-                pred_lat = st.number_input(
-                    "Latitude",
-                    min_value=-5.0,
-                    max_value=5.5,
-                    value=round(default_lat, 4),
-                    format="%.4f",
-                    key=f"pred_lat_{pred_county}",
-                )
-            with col2:
-                pred_lon = st.number_input(
-                    "Longitude",
-                    min_value=33.5,
-                    max_value=42.0,
-                    value=round(default_lon, 4),
-                    format="%.4f",
-                    key=f"pred_lon_{pred_county}",
-                )
-            with col3:
-                pred_pop = st.number_input(
-                    "1 km² Cell Population",
-                    min_value=0.0,
-                    max_value=200000.0,
-                    value=250.0,
-                    step=50.0,
-                )
-
-            submitted = st.form_submit_button("Predict Accessibility Tier")
-
-        if submitted:
-            result = predict_accessibility(
-                model_pipeline,
-                county=pred_county,
-                lat=pred_lat,
-                lon=pred_lon,
-                population=pred_pop,
-            )
-
-            res_left, res_right = st.columns([1, 2])
-            with res_left:
-                st.metric("Predicted Tier", result["tier"])
-                st.caption(
-                    f"Location: **{pred_county}** (`{pred_lat:.4f}`, `{pred_lon:.4f}`) · "
-                    f"Population: **{money(pred_pop)}**"
-                )
-
-            with res_right:
-                prob_df = pd.DataFrame(
-                    [
-                        {
-                            "Tier": tier,
-                            "Confidence (%)": conf,
-                            "Colour": PRED_CLASS_COLOURS.get(tier, "#1f77b4"),
-                        }
-                        for tier, conf in result["probabilities"].items()
-                    ]
-                )
-                prob_chart = (
-                    alt.Chart(prob_df)
-                    .mark_bar()
-                    .encode(
-                        x=alt.X(
-                            "Tier:N",
-                            sort=["Adequately served", "Underserved", "Severely underserved"],
-                            title=None,
-                        ),
-                        y=alt.Y("Confidence (%):Q", scale=alt.Scale(domain=[0, 100]), title="Confidence (%)"),
-                        color=alt.Color(
-                            "Tier:N",
-                            scale=alt.Scale(
-                                domain=list(PRED_CLASS_COLOURS.keys()),
-                                range=list(PRED_CLASS_COLOURS.values()),
-                            ),
-                            legend=None,
-                        ),
-                        tooltip=[
-                            alt.Tooltip("Tier:N", title="Accessibility Tier"),
-                            alt.Tooltip("Confidence (%):Q", title="Probability (%)", format=".1f"),
-                        ],
-                    )
-                )
-                st.altair_chart(prob_chart.properties(width="container", height=240))
+    render_predictor_tab(model_pipeline=model_pipeline, model_path=FILES['model'], processed_dir=PROCESSED_DIR, counties=counties, facilities=facilities, selected_counties=selected_counties, normalize_name=normalize_name, money=money, pred_class_colours=PRED_CLASS_COLOURS)
 
 # ---------- tab 5: optimization & clusters ----------
 with tab_opt:
