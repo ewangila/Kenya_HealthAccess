@@ -113,18 +113,23 @@ def render_predictor_tab(
         click_pair = (round(clicked["lat"], 5), round(clicked["lng"], 5))
         if click_pair != st.session_state.last_map_click:
             st.session_state.last_map_click = click_pair
-            st.session_state.pred_lat, st.session_state.pred_lon = click_pair
-            snapped = lookup_nearest_cell(click_pair[0], click_pair[1], grid_tree, grid_df)
-            if snapped is not None:
+            in_bounds = -5.0 <= click_pair[0] <= 5.5 and 33.5 <= click_pair[1] <= 42.0
+            snapped = lookup_nearest_cell(click_pair[0], click_pair[1], grid_tree, grid_df) if in_bounds else None
+            if in_bounds and snapped is not None:
+                st.session_state.pred_lat, st.session_state.pred_lon = click_pair
                 matched = norm_county_map.get(normalize_name(str(snapped["county"])))
                 if matched:
                     st.session_state.pred_county = matched
-            st.rerun()
+                st.rerun()
+            else:
+                st.warning("Selected point is outside Kenya's bounds (33.5°E–42.0°E, 5.0°S–5.5°N). Click inside Kenya.")
 
     with st.expander("Advanced: Enter exact coordinates"):
         col_lat, col_lon = st.columns(2)
-        manual_lat = col_lat.number_input("Latitude", -5.0, 5.5, float(st.session_state.pred_lat), 0.01, "%.5f")
-        manual_lon = col_lon.number_input("Longitude", 33.5, 42.0, float(st.session_state.pred_lon), 0.01, "%.5f")
+        safe_lat = min(max(float(st.session_state.pred_lat), -5.0), 5.5)
+        safe_lon = min(max(float(st.session_state.pred_lon), 33.5), 42.0)
+        manual_lat = col_lat.number_input("Latitude", -5.0, 5.5, safe_lat, 0.01, "%.5f")
+        manual_lon = col_lon.number_input("Longitude", 33.5, 42.0, safe_lon, 0.01, "%.5f")
         if (round(manual_lat, 5), round(manual_lon, 5)) != (st.session_state.pred_lat, st.session_state.pred_lon):
             st.session_state.pred_lat = round(manual_lat, 5)
             st.session_state.pred_lon = round(manual_lon, 5)
