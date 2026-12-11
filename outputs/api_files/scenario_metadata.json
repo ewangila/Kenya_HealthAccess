@@ -1,0 +1,32 @@
+{
+    "method": "Maximal Covering Location Problem (MCLP), solved as a Mixed Integer Linear Program using SciPy milp",
+    "method_type": "Hybrid: road-network baseline accessibility with Euclidean candidate-site coverage",
+    "planning_grid": "0.05-degree bins grouped by county",
+    "candidate_generation": "Top 120 population-weighted planning cells with mean network travel time greater than 30 minutes",
+    "baseline_coverage": "Demand nodes with mean road-network travel time less than or equal to the scenario threshold",
+    "candidate_coverage": "Euclidean distance within the scenario radius",
+    "radius_formula": "(threshold_min / 60) * effective_access_speed_kmh",
+    "effective_access_speed_kmh": 25.0,
+    "budgets": [
+        10,
+        25,
+        50,
+        100
+    ],
+    "thresholds_minutes": [
+        30,
+        45,
+        60
+    ],
+    "population_field": "pop_2019_calibrated",
+    "population_denominator": 47564296,
+    "candidate_pool_size": 120,
+    "demand_nodes": 20803,
+    "limitations": [
+        "Proposed facility coverage uses Euclidean distance, not a road-network travel-time calculation.",
+        "25 km/h is an assumed effective access speed.",
+        "The candidate pool is restricted to the top 120 populous planning cells with network travel time above 30 minutes.",
+        "0.05-degree bins represent different ground distances depending on latitude.",
+        "The model does not assess land ownership, terrain, facility suitability, or operational feasibility."
+    ]
+}
