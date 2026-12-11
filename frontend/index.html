@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kenya HealthAccess — Spatial Accessibility Modeling and Optimization of Healthcare Facility Distribution in Kenya." />
+  <title>National Overview | Kenya HealthAccess</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/responsive.css" />
+</head>
+<body data-page="overview" data-root="true">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <div class="main-wrapper">
+      <header id="mobile-topbar" class="mobile-topbar"></header>
+      <main class="page-container">
+        <section class="page-header">
+          <span class="page-header-eyebrow">Stage 2 Foundation Verification</span>
+          <h2>Kenya HealthAccess — Frontend Foundation</h2>
+          <p>Navigation shell, responsive layout, cache-transparent Fetch API service, and error classification. Dashboard pages will be added in the next implementation stage.</p>
+        </section>
+        <div id="foundation-provenance"></div>
+        <div id="foundation-status"></div>
+      </main>
+      <footer id="app-footer" class="page-footer"></footer>
+    </div>
+  </div>
+
+  <script src="assets/js/runtime-config.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/main.js"></script>
+
+  <script>
+    (function () {
+      const API = window.HealthAccessAPI;
+      const Utils = window.HealthAccessUtils;
+      const statusEl = document.getElementById("foundation-status");
+      const provenanceEl = document.getElementById("foundation-provenance");
+
+      async function verifyConnection(bypassCache = false) {
+        Utils.renderLoadingState(statusEl, "Connecting to the /overview endpoint...");
+        try {
+          const result = await API.getOverview({ bypassCache });
+          Utils.renderDataProvenanceBar(provenanceEl, result.meta, () => verifyConnection(true));
+          statusEl.innerHTML = `
+            <section class="panel">
+              <h3 style="margin-top:0;color:var(--color-navy);">API Connection Verified (/overview)</h3>
+              <p style="color:var(--text-muted);font-size:.9rem;">Response received from
+                <code>${Utils.escapeHtml(window.HEALTHACCESS_CONFIG.API_BASE_URL)}/overview</code>:
+              </p>
+              <pre style="background:#f8fafc;border:1px solid var(--border-color);padding:1rem;border-radius:6px;overflow-x:auto;font-size:.84rem;">${Utils.escapeHtml(JSON.stringify(result.data, null, 2))}</pre>
+            </section>`;
+        } catch (error) {
+          provenanceEl.innerHTML = "";
+          Utils.renderErrorState(
+            statusEl,
+            "Unable to Load /overview Payload",
+            error.message,
+            () => verifyConnection(true),
+            error.errorType
+          );
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => verifyConnection(false));
+    })();
+  </script>
+</body>
+</html>

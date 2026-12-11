@@ -1,0 +1,16 @@
+/* Kenya HealthAccess — responsive layout breakpoints */
+@media (max-width: 1024px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .page-container { padding: 1.35rem 1.25rem 2rem; }
+}
+@media (max-width: 768px) {
+  .mobile-topbar { display: flex; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-backdrop.open { display: block; }
+  .main-wrapper { margin-left: 0; }
+  .page-container { padding: 1.1rem 1rem 1.75rem; }
+  .page-header h2 { font-size: 1.3rem; }
+  .kpi-grid { grid-template-columns: 1fr; }
+  .page-footer { padding: 1rem; flex-direction: column; }
+}
