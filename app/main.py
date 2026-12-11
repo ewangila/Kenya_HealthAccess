@@ -1,9 +1,9 @@
 
 from pathlib import Path
+import json
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
-import json
 
 
 # ============================================================
@@ -13,24 +13,14 @@ import json
 # Locate the project root directory
 BASE_DIR = Path(__file__).resolve().parents[1]
 
-# Locate the existing project datasets
-COUNTY_FILE = (
-    BASE_DIR / "Data" / "processed" / "county_accessibility_phase2.csv"
-)
+# Locate all API datasets in one directory
+API_DATA_DIR = BASE_DIR / "outputs" / "api_files"
 
-SCENARIO_FILE = (
-    BASE_DIR / "outputs" / "optimization" / "mclp_scenario_summary.csv"
-)
-
-SITES_FILE = (
-    BASE_DIR / "outputs" / "optimization" / "mclp_selected_sites.csv"
-)
-
-CANDIDATE_FILE = (BASE_DIR / "outputs" / "optimization" / "mclp_candidate_sites.csv"
-)
-
-METADATA_FILE = (BASE_DIR / "outputs" / "optimization" / "scenario_metadata.json"
-)
+COUNTY_FILE = API_DATA_DIR / "county_accessibility_phase2.csv"
+SCENARIO_FILE = API_DATA_DIR / "mclp_scenario_summary.csv"
+SITES_FILE = API_DATA_DIR / "mclp_selected_sites.csv"
+CANDIDATE_FILE = API_DATA_DIR / "mclp_candidate_sites.csv"
+METADATA_FILE = API_DATA_DIR / "scenario_metadata.json"
 
 # Allowed planning scenario parameters
 VALID_THRESHOLDS = [30, 45, 60]
@@ -45,10 +35,12 @@ app = FastAPI(
     title="Kenya Healthcare Accessibility API",
     description=(
         "Backend service for Kenya healthcare accessibility "
-        "and planning."
+        "and planning. Provides county accessibility indicators, "
+        "healthcare planning scenarios and recommended facility locations."
     ),
     version="2.0.0"
 )
+
 
 # ============================================================
 # 3. DATA LOADING AND VALIDATION
@@ -149,7 +141,9 @@ def health_check():
     required_files = {
         "county_accessibility": COUNTY_FILE,
         "scenario_summary": SCENARIO_FILE,
-        "selected_sites": SITES_FILE
+        "selected_sites": SITES_FILE,
+        "candidate_sites": CANDIDATE_FILE,
+        "scenario_metadata": METADATA_FILE
     }
 
     missing_files = [
@@ -170,7 +164,7 @@ def health_check():
 
     return {
         "status": "healthy",
-        "message": "API and required datasets are available."
+        "message": "API and all required datasets are available."
     }
 
 
@@ -363,6 +357,12 @@ def compare_scenarios(
         "Scenario data"
     )
 
+    # Convert threshold values to numeric before filtering
+    df["threshold_min"] = pd.to_numeric(
+        df["threshold_min"],
+        errors="coerce"
+    )
+
     comparison = df[
         df["threshold_min"] == threshold_min
     ].sort_values("budget_p")
@@ -428,7 +428,17 @@ def get_recommendations(
     validate_columns(
         df,
         required_columns,
-        "Candidate location data"
+        "Selected facility location data"
+    )
+
+    # Convert filtering columns to numeric
+    df["threshold_min"] = pd.to_numeric(
+        df["threshold_min"],
+        errors="coerce"
+    )
+    df["budget_p"] = pd.to_numeric(
+        df["budget_p"],
+        errors="coerce"
     )
 
     # Filter results using the supplied parameters
@@ -440,8 +450,13 @@ def get_recommendations(
 
     return df.to_dict(orient="records")
 
-@app.get("/candidates")
-def get_candidates(county: str | None = None):
+
+# ============================================================
+# 9. CANDIDATE FACILITY LOCATIONS
+# ============================================================
+
+@app.get("/candidates", tags=["Facility Planning"])
+def get_candidates(county: str | None = Query(default=None)):
     """
     Retrieve candidate locations considered during healthcare
     facility optimization.
@@ -470,11 +485,11 @@ def get_candidates(county: str | None = None):
         "Candidate locations"
     )
 
-    # Filter by county when the user supplies a county name.
+    # Filter by county when the user supplies a county name
     if county:
         df = df[
-            df["county"].str.strip().str.lower()
-            == county.strip().lower()
+            df["county"].astype(str).str.strip().str.casefold()
+            == county.strip().casefold()
         ]
 
         if df.empty:
@@ -489,12 +504,14 @@ def get_candidates(county: str | None = None):
         "candidates": df.to_dict(orient="records")
     }
 
-@app.get("/metadata")
+
+# ============================================================
+# 10. OPTIMIZATION SCENARIO METADATA
+# ============================================================
+
+@app.get("/metadata", tags=["Planning Scenarios"])
 def get_metadata():
-    """
-    Retrieve metadata describing the optimization scenarios
-    and their assumptions.
-    """
+    """Retrieve metadata describing optimization scenarios."""
 
     if not METADATA_FILE.exists():
         raise HTTPException(
