@@ -41,3 +41,9 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+
+!Data/
+Data/*
+!Data/processed/
+Data/processed/*
+!Data/processed/grid_lookup.parquet
