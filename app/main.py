@@ -42,6 +42,22 @@ app = FastAPI(
     version="2.0.0"
 )
 
+# ============================================================
+# 2.1 CORS CONFIGURATION
+# ============================================================
+
+ALLOWED_ORIGINS = [
+    "https://kenya-healthaccess-app-py5o.onrender.com",
+    "http://localhost:8080",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
 
 # ============================================================
 # 3. DATA LOADING AND VALIDATION
