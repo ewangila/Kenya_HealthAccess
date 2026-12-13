@@ -439,14 +439,16 @@
     const usingPolygons = Boolean(state.countiesGeoJson);
     state.hasPolygonBoundaries = usingPolygons;
 
-    // Update page heading / hide centroid-only notice banner when polygon boundaries are loaded
-    const mapTitleEl = document.getElementById("map-card-title");
-    if (mapTitleEl && usingPolygons) {
-      mapTitleEl.textContent = "County Geographic Accessibility Choropleth Map";
+    // Synchronize panel heading & fallback notice banner with HTML IDs
+    const mapTitleEl = document.getElementById("map-panel-title");
+    if (mapTitleEl) {
+      mapTitleEl.textContent = usingPolygons
+        ? "Kenya County Geographic Accessibility Choropleth Map"
+        : "County-Centroid Geographic Accessibility Map";
     }
-    const centroidNoticeEl = document.getElementById("centroid-representation-notice");
-    if (centroidNoticeEl && usingPolygons) {
-      centroidNoticeEl.hidden = true;
+    const disclosureBannerEl = document.getElementById("centroid-disclosure-banner");
+    if (disclosureBannerEl) {
+      disclosureBannerEl.hidden = usingPolygons;
     }
 
     // Render legend
@@ -695,7 +697,6 @@
       .join("");
 
     if (!state.selectedCounty && alphabeticallySorted.length > 0) {
-      // Default to the county with the longest weighted travel time so users immediately see an underserved profile
       const highestTt = [...state.counties].sort(
         (a, b) => b.pop_weighted_tt_any_min - a.pop_weighted_tt_any_min
       )[0];
@@ -922,10 +923,19 @@
   }
 
   async function loadAccessibilityModule(bypassCache = false) {
-    const pageContainer = document.getElementById("accessibility-page-content");
-    const provContainer = document.getElementById("accessibility-provenance-bar");
+    const stateContainer = document.getElementById("accessibility-state");
+    const dashboardEl = document.getElementById("accessibility-dashboard");
+    const provContainer = document.getElementById("accessibility-provenance");
 
     bindControls();
+
+    if (dashboardEl) dashboardEl.hidden = true;
+    if (stateContainer) {
+      Utils.renderLoadingState(
+        stateContainer,
+        "Loading live baseline accessibility metrics and Kenya administrative boundaries..."
+      );
+    }
 
     try {
       const [overviewRes, countiesRes, metadataRes, countiesGeo, countryGeo] = await Promise.all([
@@ -955,6 +965,9 @@
         if (c.pcode) state.countiesByPcode.set(c.pcode.toUpperCase(), c);
       });
 
+      if (stateContainer) stateContainer.innerHTML = "";
+      if (dashboardEl) dashboardEl.hidden = false;
+
       if (provContainer) {
         Utils.renderDataProvenanceBar(provContainer, countiesRes.meta, () =>
           loadAccessibilityModule(true)
@@ -966,6 +979,7 @@
       initOrUpdateMap();
 
       if (countiesGeo && state.map && state.boundaryLayer) {
+        state.map.invalidateSize();
         state.map.fitBounds(state.boundaryLayer.getBounds(), { padding: [16, 16] });
       }
 
@@ -976,9 +990,10 @@
         await selectAndInspectCounty(state.selectedCounty, false, bypassCache);
       }
     } catch (err) {
-      if (pageContainer) {
+      if (dashboardEl) dashboardEl.hidden = true;
+      if (stateContainer) {
         Utils.renderErrorState(
-          pageContainer,
+          stateContainer,
           "Unable to Load Accessibility Analytics",
           err.message || "An unexpected error occurred while loading county accessibility data.",
           () => loadAccessibilityModule(true),
