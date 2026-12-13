@@ -2,7 +2,7 @@
 
 [![Geospatial](https://img.shields.io/badge/Domain-Geospatial_ML-2e7d32)](#methodology--pipeline-architecture)
 [![Streamlit App](https://img.shields.io/badge/Streamlit_App-Live-FF4B4B?logo=streamlit&logoColor=white)](https://kenyahealthaccess.streamlit.app/)
-[![Tableau Dashboard](https://img.shields.io/badge/Tableau_Dashboard-Public-E97627?logo=tableau&logoColor=white)](https://public.tableau.com/app/profile/eugin.wangila/vizzes)
+[![Tableau Dashboard](https://img.shields.io/badge/Tableau_Dashboard-Live-E97627?logo=tableau&logoColor=white)](https://public.tableau.com/app/profile/bryan.anunda/viz/KenyaHealthcareAccessibilityDashboard_17965444801980/AccessibilityGapsOptimization)
 [![Web App](https://img.shields.io/badge/Web_App-Live-0d9488)](https://kenya-healthaccess-app-py5o.onrender.com/index.html)
 [![Backend API](https://img.shields.io/badge/Backend_API-Operational-16a34a)](https://kenya-healthaccess-api-mb6i.onrender.com)
 
@@ -84,7 +84,7 @@ The pipeline answers three core policy and planning questions:
 
 #### Tableau & Streamlit Analytics
 
-- **Tableau Dashboard:** View the [Kenya Healthcare Accessibility Overview](https://public.tableau.com/app/profile/eugin.wangila/vizzes) on Tableau Public.
+- **Tableau Dashboard:** View the [Kenya Healthcare Accessibility Overview](https://public.tableau.com/app/profile/bryan.anunda/viz/KenyaHealthcareAccessibilityDashboard_17965444801980/AccessibilityGapsOptimization) on Tableau Public.
 - **Streamlit App (`app/`):** Deployed at [Kenya Healthcare Accessibility](https://kenyahealthaccess.streamlit.app/).
   - Reads lightweight Phase 2 artifacts (`Data/processed/county_accessibility_phase2.csv` and `Data/processed/facilities_clean.parquet`) for fast startup without loading the 663,007-row demand grid.
   - **Sidebar Filters:** Filter dynamically across all 47 counties, facility categories (`hospital`, `clinic`, `doctors`, `pharmacy`, `other_healthcare`), and facility name search.
