@@ -1,10 +1,11 @@
 /**
  * Module 02 — Healthcare Accessibility Map Controller
- * - Uses verified HDX COD-AB (ken_admin1) county centroids for point visualization
- *   (no fabricated county polygons).
+ * - Renders verified Kenya national (ken_admin0.json) and 47 county (ken_admin1.json)
+ *   boundary polygons (GeoJSON choropleth) with automatic fallback to HDX COD-AB
+ *   county centroids if GeoJSON is unavailable.
  * - Integrates live /overview, /counties, /accessibility/{county}, and /metadata endpoints
  *   via window.HealthAccessAPI.
- * - Renders interactive Leaflet centroid map, indicator-driven KPI summary,
+ * - Renders interactive Leaflet choropleth map, indicator-driven KPI summary,
  *   sortable/filterable Chart.js comparison chart, individual county detail inspector,
  *   and methodological guidance.
  */
@@ -15,10 +16,13 @@
   const API = window.HealthAccessAPI;
   const Utils = window.HealthAccessUtils;
 
+  const COUNTIES_GEOJSON_URL = "../assets/data/ken_admin1.json";
+  const COUNTRY_GEOJSON_URL = "../assets/data/ken_admin0.json";
+
   /**
    * Verified county administrative centroids from HDX COD-AB workbook
    * (outputs/api_files/ken_admin_boundaries.xlsx, sheet "ken_admin1", 47 counties).
-   * Used strictly as point coordinates (lat/lon)—never converted into fake polygons.
+   * Used for county metadata, map panning, and fallback point markers if GeoJSON is unavailable.
    */
   const VERIFIED_COUNTY_CENTROIDS = Object.freeze([
     { county: "Baringo", pcode: "KE030", area_sqkm: 10889.24, lat: 0.726352, lon: 36.018591 },
@@ -162,13 +166,20 @@
   const state = {
     overview: null,
     counties: [],
+    countiesByNormName: new Map(),
+    countiesByPcode: new Map(),
+    countiesGeoJson: null,
+    countryGeoJson: null,
+    hasPolygonBoundaries: false,
     metadata: null,
     activeMetric: "pop_weighted_tt_any_min",
     comparisonScope: "highest_challenge",
     selectedCounty: "",
     map: null,
+    boundaryLayer: null,
+    nationalOutlineLayer: null,
     markerLayer: null,
-    markersByNormName: new Map(),
+    layersByNormName: new Map(),
     comparisonChart: null,
     controlsBound: false,
   };
@@ -177,6 +188,48 @@
     if (state.comparisonChart && typeof state.comparisonChart.destroy === "function") {
       state.comparisonChart.destroy();
       state.comparisonChart = null;
+    }
+  }
+
+  /**
+   * Match a GeoJSON feature to a county record by HDX PCODE or normalized county name.
+   */
+  function resolveCountyFromFeature(feature) {
+    const props = (feature && feature.properties) || {};
+    const pcodeRaw = props.ADM1_PCODE || props.adm1_pcode || props.PCODE || "";
+    if (pcodeRaw) {
+      const byCode = state.countiesByPcode.get(String(pcodeRaw).trim().toUpperCase());
+      if (byCode) return byCode;
+    }
+
+    const rawName =
+      props.ADM1_EN ||
+      props.adm1_name ||
+      props.COUNTY ||
+      props.County ||
+      props.shapeName ||
+      props.NAME_1 ||
+      props.name ||
+      "";
+
+    if (!rawName) return null;
+    return state.countiesByNormName.get(Utils.normalizeCountyName(String(rawName))) || null;
+  }
+
+  /**
+   * Fetch a GeoJSON FeatureCollection safely without throwing on network/404 errors.
+   */
+  async function fetchGeoJsonSafe(url) {
+    try {
+      const response = await fetch(url, { cache: "force-cache" });
+      if (!response.ok) return null;
+      const geojson = await response.json();
+      if (geojson && geojson.type === "FeatureCollection" && Array.isArray(geojson.features)) {
+        return geojson;
+      }
+      return null;
+    } catch (_err) {
+      return null;
     }
   }
 
@@ -233,6 +286,7 @@
       merged.push({
         county: name,
         normName: norm,
+        pcode: centroid ? centroid.pcode : "",
         total_pop: totalPop,
         pop_weighted_tt_any_min: weightedTt,
         pct_pop_within_30min: within30,
@@ -245,6 +299,25 @@
     }
 
     return { valid: true, counties: merged };
+  }
+
+  /**
+   * Build shared HTML tooltip for polygon features and fallback centroid markers.
+   */
+  function buildCountyTooltipHtml(countyRow) {
+    const pcodeBadge = countyRow.pcode ? ` (${Utils.escapeHtml(countyRow.pcode)})` : "";
+    return `
+      <div style="font-family:sans-serif;font-size:12px;line-height:1.45;">
+        <strong>${Utils.escapeHtml(countyRow.county)} County</strong>${pcodeBadge}<br/>
+        <span>Weighted Travel Time: <strong>${countyRow.pop_weighted_tt_any_min.toFixed(2)} min</strong></span><br/>
+        <span>Within 30 Min: <strong>${countyRow.pct_pop_within_30min.toFixed(2)}%</strong></span><br/>
+        <span>Over 60 Min: <strong>${countyRow.pct_pop_over_60min.toFixed(2)}%</strong></span><br/>
+        <span>Unreachable: <strong>${
+          countyRow.pct_pop_unreachable !== null ? countyRow.pct_pop_unreachable.toFixed(2) + "%" : "N/A"
+        }</strong></span><br/>
+        <em style="color:#475569;">Click county to inspect detailed profile</em>
+      </div>
+    `;
   }
 
   /**
@@ -316,7 +389,7 @@
   }
 
   /**
-   * B. Initialize and Update Leaflet County-Centroid Point Map
+   * B. Initialize and Update Leaflet Choropleth Map (County & National Boundaries)
    */
   function initOrUpdateMap() {
     const mapContainer = document.getElementById("kenya-accessibility-map");
@@ -354,14 +427,26 @@
         scrollWheelZoom: true,
       });
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: "abcd",
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Boundaries: HDX COD-AB',
         maxZoom: 19,
       }).addTo(state.map);
 
       state.markerLayer = L.layerGroup().addTo(state.map);
+    }
+
+    const usingPolygons = Boolean(state.countiesGeoJson);
+    state.hasPolygonBoundaries = usingPolygons;
+
+    // Update page heading / hide centroid-only notice banner when polygon boundaries are loaded
+    const mapTitleEl = document.getElementById("map-card-title");
+    if (mapTitleEl && usingPolygons) {
+      mapTitleEl.textContent = "County Geographic Accessibility Choropleth Map";
+    }
+    const centroidNoticeEl = document.getElementById("centroid-representation-notice");
+    if (centroidNoticeEl && usingPolygons) {
+      centroidNoticeEl.hidden = true;
     }
 
     // Render legend
@@ -378,16 +463,102 @@
         .join("");
 
       legendEl.innerHTML = `
-        <div class="legend-title">${Utils.escapeHtml(metricDef.shortLabel)} (Centroid Markers):</div>
+        <div class="legend-title">${Utils.escapeHtml(metricDef.shortLabel)} (${
+          usingPolygons ? "County Boundaries" : "Centroid Markers"
+        }):</div>
         <div class="legend-items">${itemsHtml}</div>
       `;
     }
 
-    // Clear and re-plot centroid markers
+    // Clear existing layers before re-rendering
+    if (state.boundaryLayer) {
+      state.map.removeLayer(state.boundaryLayer);
+      state.boundaryLayer = null;
+    }
+    if (state.nationalOutlineLayer) {
+      state.map.removeLayer(state.nationalOutlineLayer);
+      state.nationalOutlineLayer = null;
+    }
     if (state.markerLayer) {
       state.markerLayer.clearLayers();
-      state.markersByNormName.clear();
+    }
+    state.layersByNormName.clear();
 
+    if (usingPolygons) {
+      const selectedNorm = Utils.normalizeCountyName(state.selectedCounty);
+
+      const getFeatureStyle = (feature) => {
+        const countyRow = resolveCountyFromFeature(feature);
+        const val = countyRow ? countyRow[metricDef.key] : null;
+        const classification = metricDef.classify(val);
+        const isSelected = countyRow && countyRow.normName === selectedNorm;
+
+        return {
+          fillColor: classification.color,
+          fillOpacity: 0.78,
+          color: isSelected ? "#0b2545" : "#1e293b",
+          weight: isSelected ? 3 : 1.25,
+          opacity: 1,
+        };
+      };
+
+      state.boundaryLayer = L.geoJSON(state.countiesGeoJson, {
+        style: getFeatureStyle,
+        onEachFeature: (feature, layer) => {
+          const countyRow = resolveCountyFromFeature(feature);
+          if (!countyRow) return;
+
+          layer.bindTooltip(buildCountyTooltipHtml(countyRow), {
+            sticky: true,
+            direction: "top",
+            offset: [0, -6],
+          });
+
+          layer.on({
+            mouseover: (e) => {
+              const target = e.target;
+              target.setStyle({
+                weight: 2.8,
+                color: "#0b2545",
+                fillOpacity: 0.9,
+              });
+              if (!L.Browser.ie && !L.Browser.opera && !L.Browser.edge) {
+                target.bringToFront();
+              }
+            },
+            mouseout: (e) => {
+              if (state.boundaryLayer) {
+                state.boundaryLayer.resetStyle(e.target);
+              }
+            },
+            click: () => {
+              selectAndInspectCounty(countyRow.county, false);
+            },
+          });
+
+          state.layersByNormName.set(countyRow.normName, layer);
+        },
+      }).addTo(state.map);
+
+      // National boundary outline (uses ken_admin0.json if available, else county union)
+      const nationalGeo = state.countryGeoJson || state.countiesGeoJson;
+      state.nationalOutlineLayer = L.geoJSON(nationalGeo, {
+        style: {
+          fill: false,
+          color: "#0f172a",
+          weight: 2.5,
+          opacity: 0.9,
+        },
+        interactive: false,
+      }).addTo(state.map);
+
+      // Keep selected county's highlight border on top
+      const selectedLayer = state.layersByNormName.get(selectedNorm);
+      if (selectedLayer && typeof selectedLayer.bringToFront === "function") {
+        selectedLayer.bringToFront();
+      }
+    } else if (state.markerLayer) {
+      // Fallback: plot centroid markers if GeoJSON files could not be loaded
       state.counties.forEach((countyRow) => {
         if (!countyRow.centroid) return;
 
@@ -404,26 +575,13 @@
           fillOpacity: 0.9,
         });
 
-        const tooltipHtml = `
-          <div style="font-family:sans-serif;font-size:12px;line-height:1.45;">
-            <strong>${Utils.escapeHtml(countyRow.county)} County</strong> (${Utils.escapeHtml(countyRow.centroid.pcode)})<br/>
-            <span>Weighted Travel Time: <strong>${countyRow.pop_weighted_tt_any_min.toFixed(2)} min</strong></span><br/>
-            <span>Within 30 Min: <strong>${countyRow.pct_pop_within_30min.toFixed(2)}%</strong></span><br/>
-            <span>Over 60 Min: <strong>${countyRow.pct_pop_over_60min.toFixed(2)}%</strong></span><br/>
-            <span>Unreachable: <strong>${
-              countyRow.pct_pop_unreachable !== null ? countyRow.pct_pop_unreachable.toFixed(2) + "%" : "N/A"
-            }</strong></span><br/>
-            <em style="color:#475569;">Click marker to inspect county profile</em>
-          </div>
-        `;
-
-        marker.bindTooltip(tooltipHtml, { direction: "top", offset: [0, -6] });
+        marker.bindTooltip(buildCountyTooltipHtml(countyRow), { direction: "top", offset: [0, -6] });
         marker.on("click", () => {
           selectAndInspectCounty(countyRow.county, false);
         });
 
         marker.addTo(state.markerLayer);
-        state.markersByNormName.set(countyRow.normName, marker);
+        state.layersByNormName.set(countyRow.normName, marker);
       });
     }
   }
@@ -444,7 +602,7 @@
       Utils.renderErrorState(
         wrapperEl,
         "Chart Library Unavailable",
-        "Chart.js failed to load from CDN. Use the map markers or county selector to inspect county values."
+        "Chart.js failed to load from CDN. Use the map or county selector to inspect county values."
       );
       return;
     }
@@ -547,7 +705,7 @@
     select.value = state.selectedCounty;
   }
 
-  async function selectAndInspectCounty(countyName, panMapToCentroid = true, bypassCache = false) {
+  async function selectAndInspectCounty(countyName, panMapToCounty = true, bypassCache = false) {
     if (!countyName) return;
     state.selectedCounty = countyName;
 
@@ -556,15 +714,22 @@
       selectEl.value = countyName;
     }
 
-    // Refresh marker highlight styling
+    // Refresh polygon/marker highlight styling
     initOrUpdateMap();
 
     const norm = Utils.normalizeCountyName(countyName);
     const localMatch = state.counties.find((c) => c.normName === norm);
-    if (panMapToCentroid && state.map && localMatch && localMatch.centroid) {
-      state.map.setView([localMatch.centroid.lat, localMatch.centroid.lon], 7, { animate: true });
-      const marker = state.markersByNormName.get(norm);
-      if (marker) marker.openTooltip();
+    const targetLayer = state.layersByNormName.get(norm);
+
+    if (panMapToCounty && state.map) {
+      if (targetLayer && typeof targetLayer.getBounds === "function") {
+        state.map.fitBounds(targetLayer.getBounds(), { padding: [36, 36], maxZoom: 8, animate: true });
+      } else if (localMatch && localMatch.centroid) {
+        state.map.setView([localMatch.centroid.lat, localMatch.centroid.lon], 7, { animate: true });
+      }
+      if (targetLayer && typeof targetLayer.openTooltip === "function") {
+        targetLayer.openTooltip();
+      }
     }
 
     const detailContainer = document.getElementById("county-detail-container");
@@ -647,7 +812,7 @@
               ${
                 centroidInfo
                   ? `HDX PCODE: <strong>${Utils.escapeHtml(centroidInfo.pcode)}</strong> · Area: <strong>${Utils.formatInteger(centroidInfo.area_sqkm)} km²</strong> · Centroid: ${centroidInfo.lat.toFixed(4)}°, ${centroidInfo.lon.toFixed(4)}°`
-                  : "Administrative centroid metadata unavailable"
+                  : "Administrative metadata unavailable"
               }
             </p>
           </div>
@@ -702,9 +867,9 @@
             burdens.
           </p>
           <p>
-            <strong>Visualization Limitation:</strong> Because verified county boundary polygons are not yet
-            loaded, each county is displayed at its single administrative centroid coordinate. Centroid markers
-            summarize county-wide averages and do not depict internal sub-county or ward-level variation.
+            <strong>Spatial Aggregation Scope:</strong> County boundaries reflect verified HDX COD-AB Admin-1
+            polygons across all 47 counties. County-level indicators summarize county-wide population totals
+            and do not depict internal sub-county or ward-level variation.
           </p>
         </div>
 
@@ -747,84 +912,83 @@
     });
 
     document.getElementById("reset-map-view-btn")?.addEventListener("click", () => {
-      if (state.map) {
+      if (!state.map) return;
+      if (state.boundaryLayer && typeof state.boundaryLayer.getBounds === "function") {
+        state.map.fitBounds(state.boundaryLayer.getBounds(), { padding: [16, 16], animate: true });
+      } else {
         state.map.setView(CFG.MAP_DEFAULT_CENTER, CFG.MAP_DEFAULT_ZOOM, { animate: true });
       }
     });
   }
 
-  async function loadAccessibilityPage(bypassCache = false) {
-    const stateEl = document.getElementById("accessibility-state");
-    const dashboardEl = document.getElementById("accessibility-dashboard");
-    const provEl = document.getElementById("accessibility-provenance");
+  async function loadAccessibilityModule(bypassCache = false) {
+    const pageContainer = document.getElementById("accessibility-page-content");
+    const provContainer = document.getElementById("accessibility-provenance-bar");
 
-    destroyComparisonChart();
-    if (dashboardEl) dashboardEl.hidden = true;
-    Utils.renderLoadingState(
-      stateEl,
-      "Retrieving county accessibility records (/counties), national baseline (/overview), and model metadata..."
-    );
+    bindControls();
 
     try {
-      const [overviewRes, countiesRes, metadataRes] = await Promise.all([
+      const [overviewRes, countiesRes, metadataRes, countiesGeo, countryGeo] = await Promise.all([
         API.getOverview({ bypassCache }),
         API.getCounties({ bypassCache }),
-        API.getMetadata({ bypassCache }).catch(() => ({ data: null, meta: null })),
+        API.getMetadata({ bypassCache }).catch(() => ({ data: null })),
+        fetchGeoJsonSafe(COUNTIES_GEOJSON_URL),
+        fetchGeoJsonSafe(COUNTRY_GEOJSON_URL),
       ]);
 
-      const mergedResult = mergeCountiesWithCentroids(countiesRes?.data);
-      if (!mergedResult.valid) {
-        throw new API.ApiServiceError(mergedResult.reason, {
-          errorType: "DATA_VALIDATION",
-          endpoint: "/counties",
-        });
+      state.countiesGeoJson = countiesGeo;
+      state.countryGeoJson = countryGeo;
+
+      const merged = mergeCountiesWithCentroids(countiesRes.data);
+      if (!merged.valid) {
+        throw new Error(merged.reason);
       }
 
-      state.overview = overviewRes?.data || {};
-      state.counties = mergedResult.counties;
-      state.metadata = metadataRes?.data || null;
+      state.overview = overviewRes.data;
+      state.counties = merged.counties;
+      state.metadata = metadataRes ? metadataRes.data : null;
 
-      const combinedSource =
-        overviewRes?.meta?.source === "live" && countiesRes?.meta?.source === "live"
-          ? "live"
-          : "cache";
-      const retrievedAt = countiesRes?.meta?.retrievedAt || new Date().toISOString();
+      state.countiesByNormName.clear();
+      state.countiesByPcode.clear();
+      state.counties.forEach((c) => {
+        state.countiesByNormName.set(c.normName, c);
+        if (c.pcode) state.countiesByPcode.set(c.pcode.toUpperCase(), c);
+      });
 
-      Utils.renderDataProvenanceBar(
-        provEl,
-        {
-          source: combinedSource,
-          retrievedAt,
-          endpoint: "/overview & /counties",
-        },
-        () => loadAccessibilityPage(true)
-      );
+      if (provContainer) {
+        Utils.renderDataProvenanceBar(provContainer, countiesRes.meta, () =>
+          loadAccessibilityModule(true)
+        );
+      }
 
-      if (stateEl) stateEl.innerHTML = "";
-      if (dashboardEl) dashboardEl.hidden = false;
-
-      populateCountyDropdown();
       renderAccessibilityKpis();
+      populateCountyDropdown();
       initOrUpdateMap();
+
+      if (countiesGeo && state.map && state.boundaryLayer) {
+        state.map.fitBounds(state.boundaryLayer.getBounds(), { padding: [16, 16] });
+      }
+
       renderComparisonChart();
       renderMethodologySection();
-      await selectAndInspectCounty(state.selectedCounty, false, bypassCache);
+
+      if (state.selectedCounty) {
+        await selectAndInspectCounty(state.selectedCounty, false, bypassCache);
+      }
     } catch (err) {
-      if (provEl) provEl.innerHTML = "";
-      if (dashboardEl) dashboardEl.hidden = true;
-      Utils.renderErrorState(
-        stateEl,
-        "Unable to Load Healthcare Accessibility Map",
-        err.message || "An error occurred while loading spatial accessibility data.",
-        () => loadAccessibilityPage(true),
-        err.errorType || "API_ERROR"
-      );
+      if (pageContainer) {
+        Utils.renderErrorState(
+          pageContainer,
+          "Unable to Load Accessibility Analytics",
+          err.message || "An unexpected error occurred while loading county accessibility data.",
+          () => loadAccessibilityModule(true),
+          err.errorType || "API_ERROR"
+        );
+      }
     }
   }
 
-  window.HealthAccessPages = window.HealthAccessPages || {};
-  window.HealthAccessPages.accessibility = function initAccessibilityPage() {
-    bindControls();
-    loadAccessibilityPage(false);
-  };
+  document.addEventListener("DOMContentLoaded", () => {
+    loadAccessibilityModule(false);
+  });
 })();
