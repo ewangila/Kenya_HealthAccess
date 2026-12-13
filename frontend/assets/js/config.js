@@ -30,5 +30,9 @@
     VALID_BUDGETS: [10, 25, 50, 100],
     MAP_DEFAULT_CENTER: [0.35, 37.85],
     MAP_DEFAULT_ZOOM: 6,
+    MAP_BOUNDS: [[-4.7, 33.9], [5.1, 41.9]],
+    MAP_TILE_URL: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    MAP_TILE_LABELS_URL: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+    MAP_TILE_ATTRIBUTION: "© Esri, OpenStreetMap contributors",
   });
 })();
