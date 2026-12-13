@@ -3,8 +3,9 @@
  * - Reuses window.HealthAccessAPI and window.HealthAccessUtils exclusively.
  * - Integrates GET /recommendations?threshold_min=...&budget_p=..., GET /candidates,
  *   GET /scenarios, and GET /metadata.
- * - Distinguishes selected locations (/recommendations) from the full 120-cell
- *   candidate pool (/candidates) on an interactive Leaflet map.
+ * - Overlays verified Kenya national (ken_admin0.json) and 47 county (ken_admin1.json)
+ *   boundary polygons underneath MCLP selected locations (/recommendations) and the
+ *   120-cell candidate pool (/candidates) on an interactive Leaflet map.
  * - Clearly discloses that coordinates are 0.05-degree planning cell centroids evaluated
  *   with Euclidean distance at 25 km/h—not existing facilities or approved construction sites.
  */
@@ -15,11 +16,16 @@
   const API = window.HealthAccessAPI;
   const Utils = window.HealthAccessUtils;
 
+  const COUNTIES_GEOJSON_URL = "../assets/data/ken_admin1.json";
+  const COUNTRY_GEOJSON_URL = "../assets/data/ken_admin0.json";
+
   const state = {
     candidates: [],
     selectedSites: [],
     scenarios: [],
     metadata: null,
+    countiesGeoJson: null,
+    countryGeoJson: null,
     selectedThreshold: 30,
     selectedBudget: 25,
     countyFilter: "ALL",
@@ -28,6 +34,9 @@
     tableSort: "order_asc",
     highlightedCandidateId: null,
     map: null,
+    boundaryLayer: null,
+    nationalOutlineLayer: null,
+    countyPolygonsByNorm: new Map(),
     candidateLayer: null,
     selectedLayer: null,
     selectedMarkersById: new Map(),
@@ -45,6 +54,44 @@
   function formatOptional(value, decimals = 2, suffix = "") {
     const num = Utils.toNumber(value);
     return num === null ? "N/A" : `${num.toFixed(decimals)}${suffix}`;
+  }
+
+  /**
+   * Fetch a GeoJSON FeatureCollection safely without throwing on network/404 errors.
+   */
+  async function fetchGeoJsonSafe(url) {
+    try {
+      const response = await fetch(url, { cache: "force-cache" });
+      if (!response.ok) return null;
+      const geojson = await response.json();
+      if (geojson && geojson.type === "FeatureCollection" && Array.isArray(geojson.features)) {
+        return geojson;
+      }
+      return null;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  /**
+   * Extract normalized county name and display label from an HDX COD-AB GeoJSON feature.
+   */
+  function extractFeatureCountyMeta(feature) {
+    const props = (feature && feature.properties) || {};
+    const rawName =
+      props.ADM1_EN ||
+      props.adm1_name ||
+      props.COUNTY ||
+      props.County ||
+      props.shapeName ||
+      props.NAME_1 ||
+      props.name ||
+      "";
+    const name = String(rawName).trim();
+    return {
+      name,
+      normName: name ? Utils.normalizeCountyName(name) : "",
+    };
   }
 
   /**
@@ -108,13 +155,15 @@
     const budgetSelect = document.getElementById("rec-budget-select");
     const countySelect = document.getElementById("rec-county-filter");
 
-    const thresholds = Array.isArray(state.metadata?.thresholds_minutes) && state.metadata.thresholds_minutes.length > 0
-      ? state.metadata.thresholds_minutes
-      : CFG.VALID_THRESHOLDS;
+    const thresholds =
+      Array.isArray(state.metadata?.thresholds_minutes) && state.metadata.thresholds_minutes.length > 0
+        ? state.metadata.thresholds_minutes
+        : CFG.VALID_THRESHOLDS;
 
-    const budgets = Array.isArray(state.metadata?.budgets) && state.metadata.budgets.length > 0
-      ? state.metadata.budgets
-      : CFG.VALID_BUDGETS;
+    const budgets =
+      Array.isArray(state.metadata?.budgets) && state.metadata.budgets.length > 0
+        ? state.metadata.budgets
+        : CFG.VALID_BUDGETS;
 
     if (thresholdSelect) {
       thresholdSelect.innerHTML = thresholds
@@ -255,6 +304,77 @@
   }
 
   /**
+   * Render or restyle HDX COD-AB County & National Boundaries underneath planning points.
+   */
+  function renderAdministrativeBoundaries() {
+    if (!state.map) return;
+
+    if (state.boundaryLayer) {
+      state.map.removeLayer(state.boundaryLayer);
+      state.boundaryLayer = null;
+    }
+    if (state.nationalOutlineLayer) {
+      state.map.removeLayer(state.nationalOutlineLayer);
+      state.nationalOutlineLayer = null;
+    }
+    state.countyPolygonsByNorm.clear();
+
+    const activeFilterNorm =
+      state.countyFilter !== "ALL" ? Utils.normalizeCountyName(state.countyFilter) : "";
+
+    // Build set of counties that have at least 1 selected site in current scenario
+    const countiesWithSelection = new Set(state.selectedSites.map((s) => s.normCounty));
+
+    if (state.countiesGeoJson) {
+      state.boundaryLayer = L.geoJSON(state.countiesGeoJson, {
+        style: (feature) => {
+          const { normName } = extractFeatureCountyMeta(feature);
+          const isFilteredCounty = activeFilterNorm && normName === activeFilterNorm;
+          const hasSelected = countiesWithSelection.has(normName);
+
+          return {
+            fillColor: isFilteredCounty
+              ? "#0d9488"
+              : hasSelected
+                ? "#e0f2fe"
+                : "#f8fafc",
+            fillOpacity: isFilteredCounty ? 0.18 : hasSelected ? 0.35 : 0.25,
+            color: isFilteredCounty ? "#0b2545" : "#475569",
+            weight: isFilteredCounty ? 2.5 : 1.0,
+            opacity: 0.85,
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const { name, normName } = extractFeatureCountyMeta(feature);
+          if (!name) return;
+          state.countyPolygonsByNorm.set(normName, layer);
+
+          layer.bindTooltip(
+            `<span style="font-family:sans-serif;font-size:11px;"><strong>${Utils.escapeHtml(name)} County</strong></span>`,
+            { sticky: true, direction: "top", offset: [0, -4] }
+          );
+        },
+      }).addTo(state.map);
+
+      // Ensure boundary layer sits below point markers
+      state.boundaryLayer.bringToBack();
+    }
+
+    const nationalGeo = state.countryGeoJson || state.countiesGeoJson;
+    if (nationalGeo) {
+      state.nationalOutlineLayer = L.geoJSON(nationalGeo, {
+        style: {
+          fill: false,
+          color: "#0f172a",
+          weight: 2.25,
+          opacity: 0.9,
+        },
+        interactive: false,
+      }).addTo(state.map);
+    }
+  }
+
+  /**
    * D. Render Interactive Leaflet Map (Selected Sites vs. Unselected Candidate Pool)
    */
   function renderMap() {
@@ -287,16 +407,17 @@
         scrollWheelZoom: true,
       });
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: "abcd",
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Boundaries: HDX COD-AB',
         maxZoom: 19,
       }).addTo(state.map);
 
       state.candidateLayer = L.layerGroup().addTo(state.map);
       state.selectedLayer = L.layerGroup().addTo(state.map);
     }
+
+    renderAdministrativeBoundaries();
 
     state.candidateLayer.clearLayers();
     state.selectedLayer.clearLayers();
@@ -318,7 +439,7 @@
           color: "#475569",
           weight: 1.25,
           opacity: 0.9,
-          fillOpacity: 0.65,
+          fillOpacity: 0.72,
         });
 
         marker.bindTooltip(
@@ -383,6 +504,28 @@
   }
 
   /**
+   * Zoom map to filtered county polygon (or full Kenya bounds if "ALL").
+   */
+  function fitMapToCurrentScope(animate = true) {
+    if (!state.map) return;
+
+    if (state.countyFilter !== "ALL") {
+      const norm = Utils.normalizeCountyName(state.countyFilter);
+      const polyLayer = state.countyPolygonsByNorm.get(norm);
+      if (polyLayer && typeof polyLayer.getBounds === "function") {
+        state.map.fitBounds(polyLayer.getBounds(), { padding: [36, 36], maxZoom: 9, animate });
+        return;
+      }
+    }
+
+    if (state.boundaryLayer && typeof state.boundaryLayer.getBounds === "function") {
+      state.map.fitBounds(state.boundaryLayer.getBounds(), { padding: [16, 16], animate });
+    } else {
+      state.map.setView(CFG.MAP_DEFAULT_CENTER, CFG.MAP_DEFAULT_ZOOM, { animate });
+    }
+  }
+
+  /**
    * E. Render County Allocation Chart of Selected Proposed Locations
    */
   function renderCountyAllocationChart() {
@@ -404,7 +547,6 @@
       return;
     }
 
-    // Aggregate all selected sites for the active (threshold, budget) by county
     const countsMap = new Map();
     state.selectedSites.forEach((site) => {
       const existing = countsMap.get(site.county) || { county: site.county, count: 0, pop: 0 };
@@ -472,6 +614,7 @@
             const countySelect = document.getElementById("rec-county-filter");
             if (countySelect) countySelect.value = state.countyFilter;
             refreshDerivedViews();
+            fitMapToCurrentScope(true);
           }
         },
         plugins: {
@@ -671,7 +814,8 @@
         return;
       }
 
-      const scenarioId = normalizedSites[0].scenario_id || `MCLP_P${state.selectedBudget}_T${state.selectedThreshold}`;
+      const scenarioId =
+        normalizedSites[0].scenario_id || `MCLP_P${state.selectedBudget}_T${state.selectedThreshold}`;
       if (metaEl) {
         metaEl.textContent = `Scenario ID: ${scenarioId} · ${normalizedSites.length} selected planning cells out of ${state.candidates.length} candidates`;
       }
@@ -680,6 +824,10 @@
       if (scenarioBodyEl) scenarioBodyEl.hidden = false;
 
       refreshDerivedViews();
+      if (state.map) {
+        state.map.invalidateSize();
+        fitMapToCurrentScope(false);
+      }
     } catch (err) {
       if (scenarioBodyEl) scenarioBodyEl.hidden = true;
       Utils.renderErrorState(
@@ -710,6 +858,7 @@
       state.countyFilter = e.target.value;
       state.highlightedCandidateId = null;
       refreshDerivedViews();
+      fitMapToCurrentScope(true);
     });
 
     document.getElementById("rec-layer-toggle")?.addEventListener("change", (e) => {
@@ -719,11 +868,9 @@
 
     document.getElementById("rec-reset-map-btn")?.addEventListener("click", () => {
       state.highlightedCandidateId = null;
-      if (state.map) {
-        state.map.setView(CFG.MAP_DEFAULT_CENTER, CFG.MAP_DEFAULT_ZOOM, { animate: true });
-      }
       renderMap();
       renderSelectedSitesTable();
+      fitMapToCurrentScope(true);
     });
 
     document.getElementById("rec-table-search")?.addEventListener("input", (e) => {
@@ -753,7 +900,9 @@
           state.map.setView([site.latitude, site.longitude], 9, { animate: true });
           const marker = state.selectedMarkersById.get(candId);
           if (marker) marker.openTooltip();
-          document.getElementById("rec-map-wrapper")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          document
+            .getElementById("rec-map-wrapper")
+            ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       });
 
@@ -778,15 +927,20 @@
     if (dashboardEl) dashboardEl.hidden = true;
     Utils.renderLoadingState(
       globalStateEl,
-      "Retrieving candidate pool (/candidates), scenario summaries (/scenarios), and model metadata (/metadata)..."
+      "Retrieving candidate pool (/candidates), scenario summaries (/scenarios), model metadata (/metadata), and Kenya boundaries..."
     );
 
     try {
-      const [candidatesRes, scenariosRes, metadataRes] = await Promise.all([
+      const [candidatesRes, scenariosRes, metadataRes, countiesGeo, countryGeo] = await Promise.all([
         API.getCandidates(null, { bypassCache }),
         API.getScenarios({ bypassCache }).catch(() => ({ data: [], meta: null })),
         API.getMetadata({ bypassCache }).catch(() => ({ data: null, meta: null })),
+        fetchGeoJsonSafe(COUNTIES_GEOJSON_URL),
+        fetchGeoJsonSafe(COUNTRY_GEOJSON_URL),
       ]);
+
+      state.countiesGeoJson = countiesGeo;
+      state.countryGeoJson = countryGeo;
 
       const normalizedCandidates = normalizeCandidateList(candidatesRes?.data);
       if (normalizedCandidates.length === 0) {
@@ -804,7 +958,8 @@
       const poolEl = document.getElementById("rec-pool-size-label");
       const speedEl = document.getElementById("rec-speed-label");
       const gridEl = document.getElementById("rec-grid-label");
-      if (poolEl) poolEl.textContent = String(state.metadata?.candidate_pool_size || normalizedCandidates.length);
+      if (poolEl)
+        poolEl.textContent = String(state.metadata?.candidate_pool_size || normalizedCandidates.length);
       if (speedEl && state.metadata?.effective_access_speed_kmh) {
         speedEl.textContent = `${state.metadata.effective_access_speed_kmh} km/h`;
       }
