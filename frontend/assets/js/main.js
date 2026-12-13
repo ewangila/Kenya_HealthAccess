@@ -13,7 +13,7 @@
     { id: "accessibility", index: "02", label: "Accessibility Map", rootHref: "pages/accessibility.html", pageHref: "accessibility.html" },
     { id: "county-explorer", index: "03", label: "County Explorer", rootHref: "pages/county-explorer.html", pageHref: "county-explorer.html" },
     { id: "scenario-comparison", index: "04", label: "MCLP Scenarios", rootHref: "pages/scenario-comparison.html", pageHref: "scenario-comparison.html" },
-    { id: "recommendations", index: "05", label: "Proposed Locations", rootHref: "pages/recommendations.html", pageHref: "recommendations.html" },
+    { id: "proposed-facilities", index: "05", label: "Proposed Facilities", rootHref: "pages/proposed-facilities.html", pageHref: "proposed-facilities.html" },
     { id: "methodology", index: "06", label: "Methodology & Data", rootHref: "pages/methodology.html", pageHref: "methodology.html" },
   ];
 

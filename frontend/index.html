@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Kenya HealthAccess — Spatial Accessibility Modeling and Optimization of Healthcare Facility Distribution in Kenya." />
+  <meta
+    name="description"
+    content="Kenya HealthAccess — National Healthcare Accessibility Overview across Kenya's 47 counties."
+  />
   <title>National Overview | Kenya HealthAccess</title>
   <link rel="stylesheet" href="assets/css/styles.css" />
   <link rel="stylesheet" href="assets/css/responsive.css" />
@@ -12,61 +15,238 @@
   <div class="app-shell">
     <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation"></aside>
     <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
     <div class="main-wrapper">
       <header id="mobile-topbar" class="mobile-topbar"></header>
+
       <main class="page-container">
+        <!-- Page Heading -->
         <section class="page-header">
-          <span class="page-header-eyebrow">Stage 2 Foundation Verification</span>
-          <h2>Kenya HealthAccess — Frontend Foundation</h2>
-          <p>Navigation shell, responsive layout, cache-transparent Fetch API service, and error classification. Dashboard pages will be added in the next implementation stage.</p>
+          <span class="page-header-eyebrow">National Baseline Analytics</span>
+          <h2>National Healthcare Accessibility Overview</h2>
+          <p>
+            Spatial assessment of baseline road-network travel times to existing OpenStreetMap
+            healthcare facilities across Kenya’s 47 counties.
+          </p>
         </section>
-        <div id="foundation-provenance"></div>
-        <div id="foundation-status"></div>
+
+        <!-- Data Freshness & Cache Provenance Indicator -->
+        <div id="overview-provenance"></div>
+
+        <!-- Global Loading / Validation / API Error State Container -->
+        <div id="overview-state"></div>
+
+        <!-- Dashboard Body (shown only after /overview and /counties pass validation) -->
+        <div id="overview-dashboard" hidden>
+          <!-- A. Five National KPI Cards -->
+          <section aria-label="National Healthcare Accessibility Key Performance Indicators">
+            <div class="kpi-grid" id="overview-kpi-grid"></div>
+          </section>
+
+          <!-- B & D. County Accessibility Spectrum & National Travel-Time Distribution -->
+          <div class="grid-2">
+            <!-- B. Kenya County Accessibility Visualization -->
+            <section class="panel" aria-labelledby="geo-panel-title">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title" id="geo-panel-title">
+                    Kenya County Accessibility Distribution
+                  </h3>
+                  <p class="panel-subtitle">
+                    All 47 counties ordered by baseline road-network accessibility indicator
+                  </p>
+                </div>
+                <div class="control-group">
+                  <label for="spectrum-metric-select">Select Indicator</label>
+                  <select id="spectrum-metric-select" class="form-select">
+                    <option value="pop_weighted_tt_any_min">Weighted Travel Time (min)</option>
+                    <option value="pct_pop_within_30min">Population Within 30 Min (%)</option>
+                    <option value="pct_pop_over_60min">Population Over 60 Min (%)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="callout" id="geojson-status-notice">
+                <strong>Boundary Geometry Status:</strong> Verified Kenya 47-county polygon boundaries
+                (e.g., HDX COD-AB vector layer or geoBoundaries <code>KEN-ADM1</code> in
+                <code>EPSG:4326</code>) are not yet present in <code>frontend/assets/data/</code>
+                (the inspected HDX Excel workbook contains administrative attributes and centroids only).
+                Rather than fabricating polygons, this panel renders all 47 counties directly from
+                <code>/counties</code>. Once a verified GeoJSON file is added and its geometry and
+                source CRS are confirmed, a Leaflet choropleth can be integrated cleanly.
+              </div>
+
+              <div id="spectrum-chart-area">
+                <div class="chart-container chart-container-tall">
+                  <canvas
+                    id="county-spectrum-chart"
+                    aria-label="Bar chart of accessibility across all 47 Kenyan counties"
+                  ></canvas>
+                </div>
+                <p class="chart-caption" id="spectrum-chart-caption"></p>
+              </div>
+            </section>
+
+            <!-- D. National Population Travel-Time Distribution -->
+            <section class="panel" aria-labelledby="dist-panel-title">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title" id="dist-panel-title">
+                    National Population Travel-Time Distribution
+                  </h3>
+                  <p class="panel-subtitle">
+                    Population share across baseline road-network travel-time thresholds
+                  </p>
+                </div>
+              </div>
+
+              <div id="travel-dist-validation"></div>
+
+              <div id="travel-dist-visuals">
+                <div class="chart-container chart-container-medium">
+                  <canvas
+                    id="travel-distribution-chart"
+                    aria-label="Doughnut chart of national population travel-time distribution"
+                  ></canvas>
+                </div>
+
+                <div id="travel-dist-breakdown" class="breakdown-list"></div>
+                <p class="chart-caption">
+                  <strong>Derivation Note:</strong> <code>0–30 minutes</code> and
+                  <code>Over 60 minutes</code> are returned directly by <code>/overview</code>.
+                  <code>30–60 minutes</code> is derived as
+                  <code>100 - population_within_30_minutes_pct - population_over_60_minutes_pct</code>.
+                </p>
+              </div>
+            </section>
+          </div>
+
+          <!-- C. County-Level Accessibility Comparisons (Separate Charts) -->
+          <section class="panel" aria-labelledby="county-charts-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="county-charts-title">
+                  County-Level Accessibility Comparisons
+                </h3>
+                <p class="panel-subtitle">
+                  Separate horizontal comparisons of 30-minute access coverage and &gt;60-minute travel burden
+                </p>
+              </div>
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="chart-view-mode">Display Scope</label>
+                  <select id="chart-view-mode" class="form-select">
+                    <option value="top15_gap">Top 15 Longest Travel-Time Counties</option>
+                    <option value="top15_best">Top 15 Highest 30-Min Access Counties</option>
+                    <option value="all47">All 47 Counties</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="county-charts-area" class="grid-2">
+              <div>
+                <h4 class="subchart-title">Population Within 30 Minutes of Healthcare (%)</h4>
+                <div class="chart-container chart-container-dynamic" id="within30-chart-box">
+                  <canvas
+                    id="county-within30-chart"
+                    aria-label="County population within 30 minutes bar chart"
+                  ></canvas>
+                </div>
+              </div>
+              <div>
+                <h4 class="subchart-title">Population Over 60 Minutes from Healthcare (%)</h4>
+                <div class="chart-container chart-container-dynamic" id="over60-chart-box">
+                  <canvas
+                    id="county-over60-chart"
+                    aria-label="County population over 60 minutes bar chart"
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- C (cont.). Sortable & Filterable County Comparison Table -->
+          <section class="panel" aria-labelledby="county-table-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="county-table-title">
+                  County Healthcare Accessibility Data Table
+                </h3>
+                <p class="panel-subtitle" id="county-table-subtitle">
+                  All 47 validated county records retrieved from /counties
+                </p>
+              </div>
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="county-search-input">Filter by County Name</label>
+                  <input
+                    type="search"
+                    id="county-search-input"
+                    class="form-input"
+                    placeholder="e.g. Turkana, Nairobi, Kitui..."
+                  />
+                </div>
+                <div class="control-group">
+                  <label for="county-sort-select">Sort Order</label>
+                  <select id="county-sort-select" class="form-select">
+                    <option value="tt_desc">Weighted Travel Time: Longest First</option>
+                    <option value="tt_asc">Weighted Travel Time: Shortest First</option>
+                    <option value="over60_desc">Over 60 Min (%): Highest First</option>
+                    <option value="within30_desc">Within 30 Min (%): Highest First</option>
+                    <option value="within30_asc">Within 30 Min (%): Lowest First</option>
+                    <option value="pop_desc">Modelled Population: Largest First</option>
+                    <option value="name_asc">County Name: A to Z</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>County</th>
+                    <th>Modelled Population</th>
+                    <th>Weighted Travel Time (min)</th>
+                    <th>Within 30 Min (%)</th>
+                    <th>Over 60 Min (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="county-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- E. National Accessibility Interpretation & Methodology Caveats -->
+          <section class="panel" aria-labelledby="narrative-panel-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="narrative-panel-title">
+                  National Accessibility Interpretation &amp; Planning Context
+                </h3>
+                <p class="panel-subtitle">
+                  Data-driven synthesis generated from validated /overview and /counties indicators
+                </p>
+              </div>
+            </div>
+            <div id="national-narrative-content"></div>
+          </section>
+        </div>
       </main>
+
       <footer id="app-footer" class="page-footer"></footer>
     </div>
   </div>
 
+  <!-- Chart.js v4.4.4 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="assets/js/runtime-config.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/api.js"></script>
+  <script src="assets/js/overview.js"></script>
   <script src="assets/js/main.js"></script>
-
-  <script>
-    (function () {
-      const API = window.HealthAccessAPI;
-      const Utils = window.HealthAccessUtils;
-      const statusEl = document.getElementById("foundation-status");
-      const provenanceEl = document.getElementById("foundation-provenance");
-
-      async function verifyConnection(bypassCache = false) {
-        Utils.renderLoadingState(statusEl, "Connecting to the /overview endpoint...");
-        try {
-          const result = await API.getOverview({ bypassCache });
-          Utils.renderDataProvenanceBar(provenanceEl, result.meta, () => verifyConnection(true));
-          statusEl.innerHTML = `
-            <section class="panel">
-              <h3 style="margin-top:0;color:var(--color-navy);">API Connection Verified (/overview)</h3>
-              <p style="color:var(--text-muted);font-size:.9rem;">Response received from
-                <code>${Utils.escapeHtml(window.HEALTHACCESS_CONFIG.API_BASE_URL)}/overview</code>:
-              </p>
-              <pre style="background:#f8fafc;border:1px solid var(--border-color);padding:1rem;border-radius:6px;overflow-x:auto;font-size:.84rem;">${Utils.escapeHtml(JSON.stringify(result.data, null, 2))}</pre>
-            </section>`;
-        } catch (error) {
-          provenanceEl.innerHTML = "";
-          Utils.renderErrorState(
-            statusEl,
-            "Unable to Load /overview Payload",
-            error.message,
-            () => verifyConnection(true),
-            error.errorType
-          );
-        }
-      }
-
-      document.addEventListener("DOMContentLoaded", () => verifyConnection(false));
-    })();
-  </script>
 </body>
 </html>

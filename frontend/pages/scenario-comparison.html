@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Kenya HealthAccess — Module 04: Maximum Covering Location Problem (MCLP) scenario comparison across travel-time thresholds and facility budgets."
+  />
+  <title>MCLP Scenarios | Kenya HealthAccess</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+</head>
+<body data-page="scenario-comparison">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="mobile-topbar" class="mobile-topbar"></header>
+
+      <main class="page-container">
+        <!-- A. Page Introduction -->
+        <section class="page-header">
+          <span class="page-header-eyebrow">Module 04 · Facility Optimization Scenarios</span>
+          <h2>MCLP Scenario Comparison</h2>
+          <p>
+            Evaluate how strategically siting additional healthcare facilities under the
+            <strong>Maximum Covering Location Problem (MCLP)</strong> could expand population
+            coverage across Kenya under varying facility budgets (<code>p = 0, 10, 25, 50, 100</code>)
+            and travel-time thresholds (<code>30, 45, 60 minutes</code>), compared against the
+            existing-facility baseline.
+          </p>
+        </section>
+
+        <!-- Data Freshness & Cache Provenance -->
+        <div id="sc-provenance"></div>
+
+        <!-- Global Loading / Error State -->
+        <div id="sc-global-state"></div>
+
+        <!-- Main Dashboard Content -->
+        <div id="sc-dashboard" hidden>
+          <!-- Critical Hybrid Methodology Notice -->
+          <div class="callout sc-methodology-callout" role="region" aria-label="Spatial Methodology Distinction">
+            <strong>Critical Spatial Methodology Distinction:</strong>
+            The <strong>existing-facility baseline</strong> measures population coverage using
+            <em>road-network travel-time estimates</em> to mapped OpenStreetMap facilities. In contrast,
+            <strong>MCLP candidate-site optimization</strong> evaluates proposed facility coverage using
+            <em>Euclidean (straight-line) distance</em> converted to approximate travel time via an assumed
+            <span id="sc-assumed-speed-badge"><strong>25 km/h</strong></span> effective access speed across a
+            pool of <span id="sc-candidate-pool-badge"><strong>120</strong></span> candidate planning cells.
+            These optimization outputs represent simplified planning scenarios rather than road-network
+            routing results or operational feasibility guarantees.
+          </div>
+
+          <!-- B. Scenario Selection Controls -->
+          <section class="panel sc-control-panel" aria-labelledby="sc-controls-title">
+            <div class="sc-control-header">
+              <div>
+                <span class="ce-active-eyebrow">Active Planning Scenario</span>
+                <h3 class="sc-active-scenario-title" id="sc-active-scenario-name">—</h3>
+                <p class="panel-subtitle" id="sc-active-scenario-meta">
+                  Select a travel-time threshold and facility budget (including p = 0 baseline) to inspect scenario performance
+                </p>
+              </div>
+
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="sc-threshold-select">Travel-Time Threshold</label>
+                  <select id="sc-threshold-select" class="form-select">
+                    <option value="30">30 Minutes</option>
+                    <option value="45">45 Minutes</option>
+                    <option value="60">60 Minutes</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="sc-budget-select">Facility Budget (p)</label>
+                  <select id="sc-budget-select" class="form-select">
+                    <option value="0">Baseline — 0 New Facilities (p = 0)</option>
+                    <option value="10">10 Proposed Facilities (p = 10)</option>
+                    <option value="25">25 Proposed Facilities (p = 25)</option>
+                    <option value="50">50 Proposed Facilities (p = 50)</option>
+                    <option value="100">100 Proposed Facilities (p = 100)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Unavailable Scenario State Container -->
+          <div id="sc-unavailable-state"></div>
+
+          <!-- Scenario-Dependent Visuals & KPIs -->
+          <div id="sc-scenario-content">
+            <!-- C. Six Key Performance Indicators -->
+            <section aria-label="Selected Scenario Key Performance Indicators">
+              <div class="kpi-grid sc-kpi-grid" id="sc-kpi-grid"></div>
+            </section>
+
+            <!-- D & E. Baseline vs Scenario Chart & Budget Impact Analysis -->
+            <div class="grid-2">
+              <!-- D. Baseline vs. Selected Scenario Coverage Chart -->
+              <section class="panel" aria-labelledby="sc-bvo-title">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title" id="sc-bvo-title">
+                      Baseline vs. Selected Scenario Coverage
+                    </h3>
+                    <p class="panel-subtitle" id="sc-bvo-subtitle">
+                      Road-network baseline coverage vs. selected scenario coverage
+                    </p>
+                  </div>
+                </div>
+
+                <div id="sc-bvo-chart-wrapper">
+                  <div class="chart-container sc-chart-box">
+                    <canvas
+                      id="sc-baseline-vs-opt-chart"
+                      aria-label="Bar chart comparing baseline and selected scenario population coverage"
+                    ></canvas>
+                  </div>
+                </div>
+                <p class="chart-caption" id="sc-bvo-caption"></p>
+              </section>
+
+              <!-- E. Budget Impact Analysis (Selected Threshold Across Available Budgets) -->
+              <section class="panel" aria-labelledby="sc-budget-impact-title">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title" id="sc-budget-impact-title">
+                      Facility Budget Impact Curve
+                    </h3>
+                    <p class="panel-subtitle" id="sc-budget-impact-subtitle">
+                      Coverage (%) and additional people covered across budgets at selected threshold
+                    </p>
+                  </div>
+                </div>
+
+                <div id="sc-budget-chart-wrapper">
+                  <div class="chart-container sc-chart-box">
+                    <canvas
+                      id="sc-budget-impact-chart"
+                      aria-label="Line and bar chart showing coverage progression across facility budgets"
+                    ></canvas>
+                  </div>
+                </div>
+                <p class="chart-caption">
+                  Displays actual API records returned by <code>/scenario-comparison?threshold_min=...</code>
+                  from baseline (<code>p = 0</code>) through all available budgets.
+                </p>
+              </section>
+            </div>
+
+            <!-- F. Multi-Threshold Comparison (30, 45, and 60 Minutes) -->
+            <section class="panel" aria-labelledby="sc-threshold-compare-title">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title" id="sc-threshold-compare-title">
+                    Cross-Threshold Comparison (30, 45, and 60 Minutes)
+                  </h3>
+                  <p class="panel-subtitle" id="sc-threshold-compare-subtitle">
+                    Baseline vs. selected budget coverage across all travel-time thresholds
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid-2 sc-threshold-grid">
+                <div id="sc-threshold-chart-wrapper">
+                  <div class="chart-container sc-chart-box">
+                    <canvas
+                      id="sc-threshold-compare-chart"
+                      aria-label="Grouped bar chart comparing 30, 45, and 60 minute thresholds"
+                    ></canvas>
+                  </div>
+                </div>
+
+                <div class="sc-threshold-notes">
+                  <h4>How Travel-Time Thresholds Affect Coverage</h4>
+                  <p>
+                    Increasing the acceptable travel-time threshold from <strong>30 minutes</strong> to
+                    <strong>45 minutes</strong> or <strong>60 minutes</strong> expands the catchment
+                    area around both existing healthcare facilities and candidate locations (via the radius
+                    formula <code>(threshold_min / 60) × effective_access_speed_kmh</code>).
+                  </p>
+                  <p>
+                    Because baseline road-network coverage is already higher at 60 minutes than at 30 minutes,
+                    fewer residents remain outside the baseline catchment, which narrows the maximum
+                    additional coverage gain achievable from new facilities at longer thresholds.
+                  </p>
+                  <div id="sc-threshold-summary-list" class="breakdown-list"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- G. Searchable & Sortable Scenario Results Table -->
+          <section class="panel" aria-labelledby="sc-table-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="sc-table-title">
+                  All Optimization &amp; Baseline Scenario Records
+                </h3>
+                <p class="panel-subtitle" id="sc-table-subtitle">
+                  Complete scenario records retrieved from /scenarios — click any scenario row (including baseline p = 0) to select it
+                </p>
+              </div>
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="sc-table-search">Filter Scenarios</label>
+                  <input
+                    type="search"
+                    id="sc-table-search"
+                    class="form-input"
+                    placeholder="e.g. p=50, T=30m, Baseline..."
+                  />
+                </div>
+                <div class="control-group">
+                  <label for="sc-table-sort">Sort By</label>
+                  <select id="sc-table-sort" class="form-select">
+                    <option value="default">Threshold &amp; Budget (Ascending)</option>
+                    <option value="lift_desc">Coverage Lift (pp): Highest First</option>
+                    <option value="add_pop_desc">Additional Pop. Covered: Highest First</option>
+                    <option value="opt_pct_desc">Scenario Coverage (%): Highest First</option>
+                    <option value="budget_desc">Facility Budget (p): Largest First</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table ce-interactive-table">
+                <thead>
+                  <tr>
+                    <th>Scenario ID</th>
+                    <th>Scenario Label</th>
+                    <th>Threshold (min)</th>
+                    <th>Budget (p)</th>
+                    <th>Baseline Coverage (%)</th>
+                    <th>Scenario Coverage (%)</th>
+                    <th>Additional Pop. Covered</th>
+                    <th>Coverage Lift (pp)</th>
+                    <th>Remaining Outside Modelled Coverage</th>
+                  </tr>
+                </thead>
+                <tbody id="sc-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- H. Interpretation & Planning Insights -->
+          <section class="panel" aria-labelledby="sc-insights-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="sc-insights-title">
+                  Scenario Interpretation &amp; Methodological Limitations
+                </h3>
+                <p class="panel-subtitle">
+                  Evidence-grounded interpretation generated dynamically from the selected scenario and /metadata
+                </p>
+              </div>
+            </div>
+            <div id="sc-narrative-content"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="app-footer" class="page-footer"></footer>
+    </div>
+  </div>
+
+  <!-- Chart.js 4.4.4 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="../assets/js/runtime-config.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/scenario-comparison.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

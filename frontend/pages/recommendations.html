@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Kenya HealthAccess — Module 05: Model-generated MCLP candidate planning cells and selected proposed facility locations."
+  />
+  <title>Proposed Locations | Kenya HealthAccess</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+  <!-- Leaflet 1.9.4 CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+</head>
+<body data-page="recommendations">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="mobile-topbar" class="mobile-topbar"></header>
+
+      <main class="page-container">
+        <!-- A. Page Introduction -->
+        <section class="page-header">
+          <span class="page-header-eyebrow">Module 05 · Spatial Facility Optimization</span>
+          <h2>Proposed Facility Locations</h2>
+          <p>
+            Inspect the candidate planning cells evaluated by the
+            <strong>Maximum Covering Location Problem (MCLP)</strong> and the subset of locations
+            selected under each facility budget (<code>p = 10, 25, 50, 100</code>) and travel-time
+            threshold (<code>30, 45, 60 minutes</code>).
+          </p>
+        </section>
+
+        <!-- Data Freshness & Cache Provenance -->
+        <div id="rec-provenance"></div>
+
+        <!-- Global Loading / Error State -->
+        <div id="rec-global-state"></div>
+
+        <!-- Dashboard Content -->
+        <div id="rec-dashboard" hidden>
+          <!-- Critical Planning Proposal Disclaimer -->
+          <div class="callout sc-methodology-callout" role="region" aria-label="Planning Proposal Disclaimer">
+            <strong>Important Planning &amp; Methodology Notice:</strong>
+            The coordinates displayed on this page are <strong>model-generated planning cells</strong>
+            (<span id="rec-grid-label">0.05-degree grid centroids</span>) selected from a restricted pool of
+            <span id="rec-pool-size-label">120</span> underserved candidate cells using
+            <em>Euclidean distance</em> and an assumed <span id="rec-speed-label">25 km/h</span> effective
+            access speed. They are <strong>not existing healthcare facilities</strong> and
+            <strong>not approved construction sites</strong>; field verification of land availability,
+            terrain, road access, staffing, and community need is required before any siting decision.
+          </div>
+
+          <!-- B. Scenario & Filter Controls -->
+          <section class="panel rec-control-panel" aria-labelledby="rec-controls-heading">
+            <div class="sc-control-header">
+              <div>
+                <span class="ce-active-eyebrow">Active Optimization Scenario</span>
+                <h3 class="sc-active-scenario-title" id="rec-active-scenario-title">—</h3>
+                <p class="panel-subtitle" id="rec-active-scenario-meta">
+                  Select a travel-time threshold, facility budget, and optional county filter
+                </p>
+              </div>
+
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="rec-threshold-select">Travel-Time Threshold</label>
+                  <select id="rec-threshold-select" class="form-select">
+                    <option value="30">30 Minutes</option>
+                    <option value="45">45 Minutes</option>
+                    <option value="60">60 Minutes</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="rec-budget-select">Proposed Facility Budget (p)</label>
+                  <select id="rec-budget-select" class="form-select">
+                    <option value="10">10 Proposed Sites (p = 10)</option>
+                    <option value="25" selected>25 Proposed Sites (p = 25)</option>
+                    <option value="50">50 Proposed Sites (p = 50)</option>
+                    <option value="100">100 Proposed Sites (p = 100)</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="rec-county-filter">Filter by County</label>
+                  <select id="rec-county-filter" class="form-select">
+                    <option value="ALL">All Counties</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="rec-layer-toggle">Candidate Pool Layer</label>
+                  <select id="rec-layer-toggle" class="form-select">
+                    <option value="show_both">Show Selected + Unselected Candidates</option>
+                    <option value="selected_only">Show Selected Sites Only</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Scenario-Specific Loading / Empty / Error State -->
+          <div id="rec-scenario-state"></div>
+
+          <!-- Scenario-Dependent Body -->
+          <div id="rec-scenario-body">
+            <!-- C. Six Key Performance Indicators -->
+            <section aria-label="Selected Scenario Facility Indicators">
+              <div class="kpi-grid rec-kpi-grid" id="rec-kpi-grid"></div>
+            </section>
+
+            <!-- D & E. Interactive Map + County Distribution Chart -->
+            <div class="grid-2 rec-visual-grid">
+              <!-- D. Geographic Visualization of Selected vs. Candidate Locations -->
+              <section class="panel" aria-labelledby="rec-map-title">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title" id="rec-map-title">
+                      Spatial Distribution of Selected &amp; Candidate Planning Sites
+                    </h3>
+                    <p class="panel-subtitle" id="rec-map-subtitle">
+                      Comparing MCLP-selected sites against unselected cells from the 120-cell candidate pool
+                    </p>
+                  </div>
+                  <button type="button" id="rec-reset-map-btn" class="btn btn-secondary btn-sm">
+                    Reset Map View
+                  </button>
+                </div>
+
+                <div id="rec-map-fallback"></div>
+
+                <div class="map-layout-wrapper" id="rec-map-wrapper">
+                  <div
+                    id="kenya-recommendations-map"
+                    class="leaflet-map-canvas"
+                    role="region"
+                    aria-label="Interactive map of MCLP selected and candidate facility locations in Kenya"
+                  ></div>
+                  <div class="map-legend-bar" id="rec-map-legend" aria-label="Map Site Legend">
+                    <div class="legend-title">Planning Cell Classification:</div>
+                    <div class="legend-items">
+                      <span class="legend-item">
+                        <span class="legend-swatch" style="background-color:#0d9488;border-color:#0b2545;"></span>
+                        <span><strong>Selected Proposed Site</strong> (<code>/recommendations</code>)</span>
+                      </span>
+                      <span class="legend-item">
+                        <span class="legend-swatch" style="background-color:#94a3b8;border-color:#475569;"></span>
+                        <span><strong>Unselected Candidate Cell</strong> (<code>/candidates</code> pool)</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- E. County Distribution of Selected Sites -->
+              <section class="panel" aria-labelledby="rec-county-chart-title">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title" id="rec-county-chart-title">
+                      Proposed Facility Allocation by County
+                    </h3>
+                    <p class="panel-subtitle" id="rec-county-chart-subtitle">
+                      Number of selected sites per county under the active threshold and budget
+                    </p>
+                  </div>
+                </div>
+
+                <div id="rec-county-chart-wrapper">
+                  <div class="chart-container rec-chart-box" id="rec-county-chart-box">
+                    <canvas
+                      id="rec-county-bar-chart"
+                      aria-label="Horizontal bar chart of selected proposed facility counts by county"
+                    ></canvas>
+                  </div>
+                </div>
+                <p class="chart-caption" id="rec-county-chart-caption"></p>
+              </section>
+            </div>
+
+            <!-- F. Searchable & Sortable Selected Facility Sites Table -->
+            <section class="panel" aria-labelledby="rec-table-title">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title" id="rec-table-title">
+                    Selected Proposed Facility Locations Table
+                  </h3>
+                  <p class="panel-subtitle" id="rec-table-subtitle">
+                    Exact site records returned by /recommendations — click any row to zoom to that site on the map
+                  </p>
+                </div>
+                <div class="filter-toolbar">
+                  <div class="control-group">
+                    <label for="rec-table-search">Search Sites</label>
+                    <input
+                      type="search"
+                      id="rec-table-search"
+                      class="form-input"
+                      placeholder="e.g. CAND_001, Mandera, Turkana..."
+                    />
+                  </div>
+                  <div class="control-group">
+                    <label for="rec-table-sort">Sort Sites By</label>
+                    <select id="rec-table-sort" class="form-select">
+                      <option value="order_asc">Selection Order (1 → N)</option>
+                      <option value="pop_desc">Cell Population: Highest First</option>
+                      <option value="tt_desc">Baseline Network Travel Time: Longest First</option>
+                      <option value="county_asc">County Name: A to Z</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table ce-interactive-table">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Candidate ID</th>
+                      <th>County</th>
+                      <th>Latitude</th>
+                      <th>Longitude</th>
+                      <th>Cell Population</th>
+                      <th>Baseline Network TT (min)</th>
+                      <th>Off-Road TT (min)</th>
+                      <th>Drive TT (min)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rec-table-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- G. Methodological & Operational Feasibility Limitations -->
+          <section class="panel" aria-labelledby="rec-limitations-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="rec-limitations-title">
+                  Model Interpretation &amp; Decision-Maker Limitations
+                </h3>
+                <p class="panel-subtitle">
+                  How candidate selection works and key constraints from /metadata
+                </p>
+              </div>
+            </div>
+            <div id="rec-limitations-content"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="app-footer" class="page-footer"></footer>
+    </div>
+  </div>
+
+  <!-- Leaflet 1.9.4 JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <!-- Chart.js 4.4.4 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <script src="../assets/js/runtime-config.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/recommendations.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

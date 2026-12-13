@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Kenya HealthAccess — Module 06: Spatial accessibility modeling methodology, MCLP optimization framework, API architecture, data dictionary, and limitations."
+  />
+  <title>Methodology &amp; Data | Kenya HealthAccess</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+</head>
+<body data-page="methodology">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="mobile-topbar" class="mobile-topbar"></header>
+
+      <main class="page-container">
+        <!-- Page Introduction -->
+        <section class="page-header">
+          <span class="page-header-eyebrow">Module 06 · Documentation, Governance &amp; Technical Reference</span>
+          <h2>Methodology &amp; Data</h2>
+          <p>
+            Complete technical and policy documentation for the <strong>Kenya HealthAccess</strong>
+            platform: data sources, baseline road-network travel-time modeling, the hybrid
+            <strong>Maximum Covering Location Problem (MCLP)</strong> optimization framework,
+            verified output results, system architecture, data dictionary, and planning limitations.
+          </p>
+        </section>
+
+        <!-- Quick Section Jump Navigation -->
+        <nav class="panel meth-toc-panel" aria-label="Methodology Sections">
+          <div class="meth-toc-label">Jump to Section:</div>
+          <div class="meth-toc-links">
+            <a href="#sec-overview" class="meth-toc-pill">1. Project Overview</a>
+            <a href="#sec-data-sources" class="meth-toc-pill">2. Data Sources &amp; Prep</a>
+            <a href="#sec-baseline" class="meth-toc-pill">3. Baseline Accessibility</a>
+            <a href="#sec-mclp" class="meth-toc-pill">4. MCLP Optimization</a>
+            <a href="#sec-results" class="meth-toc-pill">5. Verified Results</a>
+            <a href="#sec-architecture" class="meth-toc-pill">6. System &amp; API Architecture</a>
+            <a href="#sec-dictionary" class="meth-toc-pill">7. Data Dictionary</a>
+            <a href="#sec-limitations" class="meth-toc-pill">8. Limitations &amp; Responsible Use</a>
+          </div>
+        </nav>
+
+        <!-- Live /scenarios & /metadata Verification Status Bar -->
+        <div id="meth-metadata-status"></div>
+
+        <!-- ================================================================
+             SECTION 1: PROJECT OVERVIEW
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-overview" aria-labelledby="h-sec-overview">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 01</span>
+              <h3 class="panel-title" id="h-sec-overview">Project Overview &amp; Planning Context</h3>
+              <p class="panel-subtitle">
+                Addressing geographic disparities in healthcare access across Kenya’s 47 counties
+              </p>
+            </div>
+          </div>
+
+          <div class="narrative-grid">
+            <div class="narrative-block">
+              <h4>The Problem &amp; Core Research Question</h4>
+              <p>
+                In Kenya, physical distance and travel time remain major barriers to timely primary
+                and referral healthcare, particularly across arid and semi-arid northern and northeastern
+                counties where road density is low and populations are dispersed. National averages
+                often mask severe county-level inequities.
+              </p>
+              <p>
+                <strong>Core Research Question:</strong> <em>What is the current baseline spatial
+                accessibility of Kenya’s population to existing healthcare facilities across counties,
+                and how much can population coverage be expanded under constrained facility budgets
+                (<code>p = 10, 25, 50, 100</code>) and travel-time thresholds (<code>30, 45, 60 minutes</code>)
+                using spatial location optimization?</em>
+              </p>
+            </div>
+
+            <div class="narrative-block">
+              <h4>Stakeholders &amp; Decision-Support Value</h4>
+              <p>
+                This platform is designed for the <strong>Ministry of Health (MoH)</strong>,
+                <strong>County Governments (Departments of Health)</strong>, and public health spatial
+                planners.
+              </p>
+              <ul class="sc-limitations-list">
+                <li>
+                  <strong>Baseline Equity Diagnosis:</strong> Quantifies county-level travel times
+                  and population shares within 30 minutes, between 30–60 minutes, and beyond 60 minutes
+                  to highlight underserved regions.
+                </li>
+                <li>
+                  <strong>Scenario Trade-Off Analysis:</strong> Evaluates how expanding facility budgets
+                  (<code>p = 10</code> to <code>p = 100</code>) affects marginal population coverage gains
+                  before capital budgets are committed.
+                </li>
+                <li>
+                  <strong>Spatial Prioritization Shortlisting:</strong> Identifies high-need planning
+                  cells for subsequent field feasibility assessment.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 2: DATA SOURCES AND PREPARATION
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-data-sources" aria-labelledby="h-sec-data-sources">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 02</span>
+              <h3 class="panel-title" id="h-sec-data-sources">Data Sources, Processing &amp; Verification Status</h3>
+              <p class="panel-subtitle">
+                Documenting verified inputs, administrative reference structures, and undocumented upstream scripts
+              </p>
+            </div>
+          </div>
+
+          <div class="table-responsive" style="margin-bottom:1.15rem;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Dataset / Layer</th>
+                  <th>Verified Project Record &amp; Role</th>
+                  <th>Verification Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Population Demand Grid</strong></td>
+                  <td>
+                    Represented by <code>20,803</code> demand nodes using population field
+                    <code>pop_2019_calibrated</code>, summing to a national denominator of
+                    <strong>47,564,296</strong> across all 47 counties (matching Kenya’s 2019 census total).
+                  </td>
+                  <td><span class="meth-badge verified">Verified in metadata &amp; CSVs</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Existing Healthcare Facilities</strong></td>
+                  <td>
+                    OpenStreetMap (OSM) healthcare facilities extracted from Geofabrik archive
+                    <code>kenya-261117.osm.pbf</code> (filename-associated extract date:
+                    <strong>17 November 2026</strong>), used to evaluate baseline accessibility to
+                    any facility and to hospitals (<code>pct_pop_hospital_within_60min</code>).
+                  </td>
+                  <td>
+                    <span class="meth-badge partial">Extract filename verified; automated download log undocumented</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Road Network &amp; Travel-Time Surface</strong></td>
+                  <td>
+                    Road network derived from Geofabrik <code>kenya-261117.osm.pbf</code>; baseline
+                    travel times are decomposed into off-road travel (<code>offroad_min</code>) and
+                    on-road driving travel (<code>drive_min</code>), summed to total baseline network
+                    travel time (<code>tt_network_min</code>).
+                  </td>
+                  <td>
+                    <span class="meth-badge partial">Columns &amp; PBF filename verified; road-class speed table undocumented</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Administrative Reference Workbook (<code>ken_admin_boundaries.xlsx</code>)</strong></td>
+                  <td>
+                    Contains 5 tabular worksheets (<code>ken_admin0</code>, <code>ken_admin1</code> [47 counties],
+                    <code>ken_admin2</code> [290 sub-counties], <code>ken_adminlines</code>, and
+                    <code>ken_adminpoints</code> [338 administrative point records]) storing official names,
+                    county administrative P-codes in <code>adm1_pcode</code> (e.g., <code>Baringo: KE030</code>,
+                    <code>Bomet: KE036</code>, <code>Bungoma: KE039</code>; ordered alphabetically by county
+                    name rather than sequentially by P-code), area (<code>area_sqkm</code>), and point
+                    centroids (<code>center_lat</code>, <code>center_lon</code>).
+                  </td>
+                  <td><span class="meth-badge verified">Verified directly from workbook</span></td>
+                </tr>
+                <tr>
+                  <td><strong>API-Ready Analytical Outputs (<code>outputs/api_files/</code>)</strong></td>
+                  <td>
+                    Five validated artifacts served by FastAPI:
+                    <code>county_accessibility_phase2.csv</code> (47 rows),
+                    <code>mclp_scenario_summary.csv</code> (15 rows),
+                    <code>mclp_selected_sites.csv</code> (510 rows across 12 optimized scenarios),
+                    <code>mclp_candidate_sites.csv</code> (120 unique candidate cells across 24 counties), and
+                    <code>scenario_metadata.json</code>.
+                  </td>
+                  <td><span class="meth-badge verified">Verified directly from backend &amp; files</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout sc-methodology-callout">
+            <strong>Important Distinction — Administrative Centroids vs. Polygon Boundaries:</strong>
+            The supplied workbook <code>ken_admin_boundaries.xlsx</code> stores <strong>tabular county and
+            sub-county attributes and point centroid coordinates</strong> (<code>center_lat</code>,
+            <code>center_lon</code>, and <code>x_coord</code>/<code>y_coord</code> in <code>ken_adminpoints</code>)—it
+            does <strong>not</strong> contain polygon boundary geometries. Therefore, centroid records are
+            never treated as county polygons; choropleth polygon rendering in Module 02 requires an
+            external 47-county GeoJSON boundary dataset validated by
+            <code>HealthAccessUtils.validateKenyaCountiesGeoJson()</code>.
+          </div>
+
+          <div class="callout" style="margin-top:0.85rem;">
+            <strong>Distinguishing Filename-Inferred Dates &amp; Undocumented Upstream Scripts:</strong>
+            While the Geofabrik extract filename <code>kenya-261117.osm.pbf</code> associates the OSM
+            snapshot with <strong>17 November 2026</strong>, no automated extraction timestamp log or
+            upstream data-preparation notebook was supplied in the repository. Consequently, the exact
+            raster-to-demand-node calibration script for <code>pop_2019_calibrated</code> and the exact
+            road-class speed lookup table used to compute <code>tt_network_min</code> remain
+            <strong>undocumented</strong>.
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 3: BASELINE HEALTHCARE ACCESSIBILITY METHODOLOGY
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-baseline" aria-labelledby="h-sec-baseline">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 03</span>
+              <h3 class="panel-title" id="h-sec-baseline">Baseline Healthcare Accessibility Methodology</h3>
+              <p class="panel-subtitle">
+                How current population access to existing facilities is quantified across all 47 counties
+              </p>
+            </div>
+          </div>
+
+          <div class="narrative-grid">
+            <div class="narrative-block">
+              <h4>Baseline Analytical Workflow</h4>
+              <ol class="meth-ordered-list">
+                <li>
+                  <strong>Demand Representation:</strong> Kenya’s calibrated 2019 population
+                  (<code>47,564,296</code>) is distributed across <code>20,803</code> spatial demand nodes.
+                </li>
+                <li>
+                  <strong>Travel-Time Estimation:</strong> For each demand node, travel time to the nearest
+                  existing facility is modelled along the road network, combining off-road access time
+                  (<code>offroad_min</code>) and on-road travel time (<code>drive_min</code>) into total
+                  network travel time (<code>tt_network_min</code>).
+                </li>
+                <li>
+                  <strong>Population-Weighted Aggregation:</strong> County and national indicators weight
+                  each node’s travel time by its population (<code>pop_weighted_tt_any_min</code>) so densely
+                  populated settlements contribute proportionally to county averages.
+                </li>
+                <li>
+                  <strong>Travel-Time Threshold Classification:</strong> County populations are partitioned
+                  into dashboard access bands:
+                  <ul>
+                    <li><strong>Within 30 minutes</strong> (<code>pct_pop_within_30min</code>)</li>
+                    <li><strong>30 to 60 minutes</strong> (<code>pct_pop_30_to_60min</code>)</li>
+                    <li><strong>Over 60 minutes</strong> (<code>pct_pop_over_60min</code>)</li>
+                    <li><strong>Hospital access within 60 minutes</strong> (<code>pct_pop_hospital_within_60min</code>)</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+
+            <div class="narrative-block">
+              <h4>What Baseline Indicators Measure—and What They Do Not</h4>
+              <p>
+                <strong>What They Measure:</strong> Geographic proximity to mapped healthcare facilities
+                under typical motorized/off-road travel assumptions, enabling standardized comparison of
+                spatial coverage gaps across counties.
+              </p>
+              <p>
+                <strong>What They Do Not Measure:</strong>
+              </p>
+              <ul class="sc-limitations-list">
+                <li>
+                  <strong>Facility Readiness or Quality:</strong> A small dispensary and a referral hospital
+                  both count toward general facility access (<code>pop_weighted_tt_any_min</code>) regardless
+                  of staffing, stockouts, or opening hours.
+                </li>
+                <li>
+                  <strong>Financial or Social Barriers:</strong> Out-of-pocket fees, insurance coverage,
+                  public transport fares, and cultural barriers are not captured.
+                </li>
+                <li>
+                  <strong>Seasonal Disruption:</strong> Flooding, washed-out roads, and security closures
+                  that temporarily increase travel times are not modelled.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 4: MAXIMUM COVERING LOCATION PROBLEM (MCLP)
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-mclp" aria-labelledby="h-sec-mclp">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 04</span>
+              <h3 class="panel-title" id="h-sec-mclp">Maximum Covering Location Problem (MCLP) Optimization</h3>
+              <p class="panel-subtitle">
+                Optimization scope, candidate pool construction, and the critical hybrid spatial assumption
+              </p>
+            </div>
+          </div>
+
+          <!-- Visual Comparison Diagram: Hybrid Modeling Pipeline -->
+          <div class="meth-diagram-box" role="region" aria-label="Hybrid Spatial Modeling Comparison Diagram">
+            <div class="meth-diagram-title">
+              Hybrid Spatial Modeling Architecture: Baseline vs. MCLP Candidate Optimization
+            </div>
+            <div class="meth-diagram-grid">
+              <div class="meth-diagram-card baseline">
+                <span class="meth-diagram-tag">Component A · Existing Facilities</span>
+                <h5>Baseline Accessibility Model</h5>
+                <p>
+                  Evaluates all <strong>20,803 demand nodes</strong> against existing OpenStreetMap
+                  facilities using <strong>road-network travel-time estimates</strong>
+                  (<code>offroad_min + drive_min = tt_network_min</code>).
+                </p>
+                <div class="meth-diagram-meta">
+                  Output: Baseline covered population at 30, 45, and 60 min
+                </div>
+              </div>
+
+              <div class="meth-diagram-arrow" aria-hidden="true">+</div>
+
+              <div class="meth-diagram-card optimized">
+                <span class="meth-diagram-tag">Component B · Proposed Candidate Sites</span>
+                <h5>MCLP Euclidean Optimization (SciPy <code>milp</code>)</h5>
+                <p>
+                  Selects up to <code>p ∈ {10, 25, 50, 100}</code> sites from <strong>120 candidate
+                  0.05° planning cells</strong> using <strong>Euclidean (straight-line) distance</strong>
+                  converted via an assumed <strong>25.0 km/h</strong> effective access speed.
+                </p>
+                <div class="meth-diagram-meta">
+                  Catchment radius: <code>(threshold_min / 60) × 25.0 km/h</code>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="narrative-grid" style="margin-top:1.1rem;">
+            <div class="narrative-block">
+              <h4>Verified Optimization Structure &amp; Undocumented Solver Details</h4>
+              <ul class="sc-limitations-list">
+                <li>
+                  <strong>Verified Objective &amp; Population Scope (<code>scenario_metadata.json</code>):</strong>
+                  Formulated as a Maximal Covering Location Problem (MCLP) solved as a Mixed Integer
+                  Linear Program via <strong>SciPy <code>milp</code></strong> to maximize newly covered
+                  calibrated population (<code>pop_2019_calibrated</code>) among demand nodes not
+                  already covered within <code>threshold_min</code> by the road-network baseline.
+                </li>
+                <li>
+                  <strong>Verified Candidate Pool Construction:</strong> Demand is aggregated into
+                  <code>0.05-degree</code> grid cells grouped by county and restricted to the
+                  <strong>top 120 populous planning cells</strong> (across <strong>24 counties</strong>)
+                  whose baseline mean road-network travel time exceeds <strong>30 minutes</strong>.
+                </li>
+                <li>
+                  <strong>Verified Budget Cap Behavior (<code>mclp_selected_sites.csv</code>):</strong>
+                  Scenarios are solved for budgets <code>p ∈ {10, 25, 50, 100}</code> and thresholds
+                  <code>30, 45, 60 minutes</code> (510 selected-site rows across 12 optimized scenarios).
+                  At <code>p = 100</code>, the solver selects <strong>83 sites</strong> (<code>T=30m</code>),
+                  <strong>92 sites</strong> (<code>T=45m</code>), and <strong>80 sites</strong>
+                  (<code>T=60m</code>), rather than opening sites that add zero incremental coverage.
+                </li>
+                <li>
+                  <strong>Undocumented Algebraic Implementation:</strong> Because the upstream optimization
+                  script is not included in the supplied repository files, the exact algebraic variable
+                  indexing, constraint matrix construction, and zero-marginal-gain tie-breaking rules are
+                  labeled as <strong>undocumented</strong> rather than inferred.
+                </li>
+              </ul>
+            </div>
+
+            <div class="narrative-block">
+              <h4>Why the Hybrid Approach Matters</h4>
+              <p>
+                Running full road-network origin-destination routing for every candidate-to-demand pair
+                across national scenarios is computationally intensive. To make multi-budget optimization
+                tractable, the model retains <strong>road-network travel times for the existing-facility
+                baseline</strong>, while approximating coverage around <strong>proposed candidate cells
+                using Euclidean distance at an assumed 25.0 km/h effective access speed</strong>
+                (corresponding to radii of <code>12.5 km</code> at 30 min, <code>18.75 km</code> at 45 min,
+                and <code>25.0 km</code> at 60 min).
+              </p>
+              <p>
+                Consequently, optimized scenario figures must be interpreted as <strong>hybrid planning
+                estimates</strong> rather than road-network-routed accessibility results.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 5: RESULTS AND INTERPRETATION
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-results" aria-labelledby="h-sec-results">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 05</span>
+              <h3 class="panel-title" id="h-sec-results">Summary of Verified Results &amp; Interpretation</h3>
+              <p class="panel-subtitle" id="meth-results-subtitle">
+                Reference snapshot from <code>outputs/api_files/mclp_scenario_summary.csv</code> (15 baseline &amp; MCLP scenarios)
+              </p>
+            </div>
+          </div>
+
+          <div class="narrative-grid" style="margin-bottom:1.1rem;">
+            <div class="narrative-block">
+              <h4>1. National Baseline Accessibility</h4>
+              <p>
+                Across Kenya’s calibrated population of <strong>47,564,296</strong> (47 counties),
+                existing healthcare facilities provide road-network coverage to:
+              </p>
+              <ul class="sc-limitations-list">
+                <li><strong>30-minute threshold:</strong> <code>92.13%</code> (43,820,566 people covered; 3,743,730 outside baseline)</li>
+                <li><strong>45-minute threshold:</strong> <code>94.71%</code> (45,046,661 people covered; 2,517,635 outside baseline)</li>
+                <li><strong>60-minute threshold:</strong> <code>96.31%</code> (45,808,429 people covered; 1,755,867 outside baseline)</li>
+              </ul>
+              <p style="margin-top:0.5rem;">
+                Despite high national coverage percentages, counties such as <strong>Turkana</strong>
+                (<code>70.67 min</code> population-weighted mean travel time; <code>39.58%</code> within 30 min),
+                <strong>Marsabit</strong> (<code>57.47 min</code>; <code>46.01%</code> within 30 min), and
+                <strong>Wajir</strong> (<code>53.58 min</code>; <code>39.61%</code> within 30 min) face
+                substantially longer travel burdens.
+              </p>
+            </div>
+
+            <div class="narrative-block">
+              <h4>2. Interpreting Budget &amp; Threshold Effects</h4>
+              <ul class="sc-limitations-list">
+                <li>
+                  <strong>Budget Progression &amp; Diminishing Marginal Gains:</strong> At the 30-minute
+                  threshold, adding <code>p = 10</code> proposed facilities covers an additional
+                  <strong>275,239</strong> people (+<code>0.58 pp</code>, reaching <code>92.71%</code>).
+                  Expanding to <code>p = 25</code> reaches <code>93.29%</code> (+553,749 people; +1.16 pp),
+                  <code>p = 50</code> reaches <code>93.88%</code> (+833,234 people; +1.75 pp), and
+                  <code>p = 100</code> (selecting 83 sites) reaches <code>94.05%</code> (+915,242 people; +1.92 pp).
+                </li>
+                <li>
+                  <strong>Threshold Sensitivity:</strong> At 60 minutes, baseline road-network coverage is
+                  already <code>96.31%</code>, so adding <code>p = 50</code> (50 sites) or <code>p = 100</code>
+                  (80 sites) yields <code>97.42%</code> (+528,116 and +530,121 people respectively, or +1.11 pp).
+                </li>
+                <li>
+                  <strong>County Allocation Concentration:</strong> Because candidate sites are drawn from
+                  the 120 highest-population cells with <code>&gt;30 min</code> baseline travel time,
+                  selected proposals concentrate within the <strong>24 counties</strong> represented in the candidate pool.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Threshold (min)</th>
+                  <th>Budget Cap (p)</th>
+                  <th>Scenario Label</th>
+                  <th>Baseline Coverage (%)</th>
+                  <th>Scenario Coverage (%)</th>
+                  <th>Additional Pop. Covered</th>
+                  <th>Coverage Lift (pp)</th>
+                  <th>Remaining Outside Modelled Coverage</th>
+                </tr>
+              </thead>
+              <tbody id="meth-results-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 6: API AND APPLICATION ARCHITECTURE
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-architecture" aria-labelledby="h-sec-architecture">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 06</span>
+              <h3 class="panel-title" id="h-sec-architecture">System &amp; API Architecture</h3>
+              <p class="panel-subtitle">
+                Verified FastAPI endpoints (<code>app/main.py</code>), session caching, and the six frontend modules
+              </p>
+            </div>
+          </div>
+
+          <!-- Clean HTML/CSS Architecture Flow Diagram -->
+          <div class="meth-arch-flow" role="region" aria-label="Application Architecture Diagram">
+            <div class="meth-arch-node">
+              <span class="meth-diagram-tag">Layer 1 · Data Store</span>
+              <h5>Precomputed Analytical Artifacts</h5>
+              <p><code>outputs/api_files/</code> (4 CSVs + <code>scenario_metadata.json</code>)</p>
+            </div>
+            <div class="meth-arch-connector" aria-hidden="true">→</div>
+            <div class="meth-arch-node">
+              <span class="meth-diagram-tag">Layer 2 · Backend Service</span>
+              <h5>FastAPI REST API (v2.0.0)</h5>
+              <p>Validates schemas &amp; parameters; serves JSON over HTTPS (<code>app/main.py</code>)</p>
+            </div>
+            <div class="meth-arch-connector" aria-hidden="true">→</div>
+            <div class="meth-arch-node">
+              <span class="meth-diagram-tag">Layer 3 · Frontend Service</span>
+              <h5><code>HealthAccessAPI</code> + Session Cache</h5>
+              <p>10-min TTL <code>sessionStorage</code> cache, retry logic, &amp; provenance badges</p>
+            </div>
+            <div class="meth-arch-connector" aria-hidden="true">→</div>
+            <div class="meth-arch-node">
+              <span class="meth-diagram-tag">Layer 4 · Presentation</span>
+              <h5>6 Vanilla JS Modules</h5>
+              <p>Chart.js 4.4.4 &amp; Leaflet 1.9.4 interactive dashboards</p>
+            </div>
+          </div>
+
+          <div class="narrative-grid" style="margin-top:1.1rem;">
+            <div class="narrative-block">
+              <h4>Verified Backend Endpoints (<code>app/main.py</code>) &amp; Caching</h4>
+              <ul class="sc-limitations-list">
+                <li><code>GET /</code> &amp; <code>GET /health</code> — Returns API metadata and verifies on-disk availability of all 5 required dataset files (HTTP 503 if any file is missing).</li>
+                <li><code>GET /overview</code> — Dynamically computes national <code>total_population</code>, <code>counties_covered</code>, <code>weighted_average_travel_time_min</code>, <code>population_within_30_minutes_pct</code>, and <code>population_over_60_minutes_pct</code> from <code>county_accessibility_phase2.csv</code>.</li>
+                <li><code>GET /counties</code> &amp; <code>GET /accessibility/{county}</code> — Returns all 47 county records or a single county’s accessibility record (HTTP 404 if not found).</li>
+                <li><code>GET /scenarios</code> &amp; <code>GET /scenario-comparison?threshold_min=...</code> — Returns all 15 scenario summary records or threshold-filtered rows sorted by <code>budget_p</code> (<code>threshold_min ∈ {30, 45, 60}</code>).</li>
+                <li><code>GET /recommendations?threshold_min=...&amp;budget_p=...</code> — Returns selected candidate sites from <code>mclp_selected_sites.csv</code> (<code>threshold_min ∈ {30, 45, 60}</code>, <code>budget_p ∈ {10, 25, 50, 100}</code>).</li>
+                <li><code>GET /candidates?county=...</code> &amp; <code>GET /metadata</code> — Returns <code>{ total_candidates, county_filter, candidates }</code> from <code>mclp_candidate_sites.csv</code> and model metadata from <code>scenario_metadata.json</code>.</li>
+                <li>
+                  <strong>Caching &amp; Freshness:</strong> <code>api.js</code> caches GET responses in
+                  <code>sessionStorage</code> for 10 minutes (<code>CACHE_TTL_MS = 600000</code>), retries
+                  transient network/timeout/502–504 errors up to 2 times, and exposes a <em>Fetch Fresh Data</em>
+                  control on every module.
+                </li>
+              </ul>
+            </div>
+
+            <div class="narrative-block">
+              <h4>How the Six Dashboard Modules Fit Together</h4>
+              <ol class="meth-ordered-list">
+                <li><strong>Module 01 — National Overview (<code>index.html</code>):</strong> National KPIs, travel-time distribution, and top/bottom county rankings.</li>
+                <li><strong>Module 02 — Accessibility Map (<code>accessibility.html</code>):</strong> Spatial county comparison, choropleth/point view, and travel-time band comparison.</li>
+                <li><strong>Module 03 — County Explorer (<code>county-explorer.html</code>):</strong> Single-county deep-dive comparing county performance against national benchmarks.</li>
+                <li><strong>Module 04 — MCLP Scenarios (<code>scenario-comparison.html</code>):</strong> Baseline (<code>p = 0</code>) vs. optimized budget and threshold trade-off curves.</li>
+                <li><strong>Module 05 — Proposed Facilities (<code>proposed-facilities.html</code>):</strong> Interactive map and table distinguishing selected sites from the 120-cell candidate pool.</li>
+                <li><strong>Module 06 — Methodology &amp; Data (<code>methodology.html</code>):</strong> Technical documentation, data dictionary, and responsible-use guidance.</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 7: PRACTICAL DATA DICTIONARY
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-dictionary" aria-labelledby="h-sec-dictionary">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 07</span>
+              <h3 class="panel-title" id="h-sec-dictionary">Verified API &amp; Dataset Data Dictionary</h3>
+              <p class="panel-subtitle">
+                Searchable reference of verified fields across FastAPI responses and output CSV/JSON files
+              </p>
+            </div>
+            <div class="filter-toolbar">
+              <div class="control-group">
+                <label for="meth-dict-search">Filter Fields</label>
+                <input
+                  type="search"
+                  id="meth-dict-search"
+                  class="form-input"
+                  placeholder="e.g. tt_network_min, budget_p, coverage_lift_pp..."
+                />
+              </div>
+              <div class="control-group">
+                <label for="meth-dict-source">Filter by Dataset / Endpoint</label>
+                <select id="meth-dict-source" class="form-select">
+                  <option value="ALL">All Datasets &amp; Endpoints</option>
+                  <option value="overview">National Overview (/overview)</option>
+                  <option value="county">County Accessibility (/counties, /accessibility/{county})</option>
+                  <option value="scenario">Scenario Summary (/scenarios, /scenario-comparison)</option>
+                  <option value="sites">Selected &amp; Candidate Sites (/recommendations, /candidates)</option>
+                  <option value="metadata">Model Metadata (/metadata)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Field Name</th>
+                  <th>Verified Source Endpoint / File</th>
+                  <th>Units / Type</th>
+                  <th>Definition &amp; Role in Analysis / Dashboard</th>
+                </tr>
+              </thead>
+              <tbody id="meth-dict-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 8: LIMITATIONS AND RESPONSIBLE INTERPRETATION
+             ================================================================ -->
+        <section class="panel meth-section" id="sec-limitations" aria-labelledby="h-sec-limitations">
+          <div class="panel-header">
+            <div>
+              <span class="ce-active-eyebrow">Section 08</span>
+              <h3 class="panel-title" id="h-sec-limitations">Limitations &amp; Responsible Planning Interpretation</h3>
+              <p class="panel-subtitle">
+                Essential caveats government planners must review before acting on model outputs
+              </p>
+            </div>
+          </div>
+
+          <div class="callout pf-validation-warning" style="margin-bottom:1.1rem;">
+            <strong>Policy Guidance — Proposals Are Not Approved Construction Sites:</strong>
+            Locations identified in Module 04 and Module 05 are <strong>model-generated spatial planning
+            proposals</strong> derived from 0.05-degree grid centroids. They are neither existing facilities
+            nor approved construction sites, and must undergo county-level ground verification before any
+            capital allocation or siting decision.
+          </div>
+
+          <div class="narrative-grid">
+            <div class="narrative-block">
+              <h4>Spatial &amp; Mathematical Approximations</h4>
+              <ul class="sc-limitations-list">
+                <li>
+                  <strong>Euclidean Approximation in MCLP Coverage:</strong> While baseline accessibility
+                  uses road-network travel times, candidate-site coverage in the MCLP optimization uses
+                  straight-line Euclidean distance rather than road-network routing.
+                </li>
+                <li>
+                  <strong>Assumed 25.0 km/h Effective Access Speed:</strong> The conversion from travel-time
+                  threshold to catchment radius assumes a uniform <code>25.0 km/h</code> speed across all
+                  terrains, road classes, and weather conditions.
+                </li>
+                <li>
+                  <strong>Restricted 120-Cell Candidate Pool:</strong> Optimization only evaluates the top
+                  120 populous 0.05-degree planning cells with baseline network travel time above 30 minutes;
+                  smaller underserved pockets outside those 120 cells are not candidates.
+                </li>
+                <li>
+                  <strong>Latitude Variation in 0.05° Grid Cells:</strong> A 0.05-degree cell represents
+                  slightly different east–west ground distances depending on latitude across Kenya.
+                </li>
+              </ul>
+            </div>
+
+            <div class="narrative-block">
+              <h4>Real-World Health System &amp; Data Caveats</h4>
+              <ul class="sc-limitations-list">
+                <li>
+                  <strong>No Land Ownership or Site Suitability Assessment:</strong> Grid centroids may fall
+                  on protected conservation areas, water bodies, steep terrain, or private land.
+                </li>
+                <li>
+                  <strong>No Staffing, Capacity, Equipment, or Quality Measures:</strong> Opening a physical
+                  building does not guarantee doctors, nurses, medicines, diagnostic equipment, or 24-hour
+                  emergency readiness.
+                </li>
+                <li>
+                  <strong>Affordability &amp; Demand-Side Barriers:</strong> Physical proximity does not
+                  remove user fees, transport costs, or socio-cultural barriers to care seeking.
+                </li>
+                <li>
+                  <strong>OpenStreetMap Completeness &amp; Positional Accuracy:</strong> Crowd-mapped facility
+                  and road records may omit newly constructed clinics or contain positional offsets in rural areas.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer id="app-footer" class="page-footer"></footer>
+    </div>
+  </div>
+
+  <script src="../assets/js/runtime-config.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/methodology.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Kenya HealthAccess — Module 03: Detailed county-level healthcare accessibility profile, rankings, and national baseline comparison across Kenya's 47 counties."
+  />
+  <title>County Explorer | Kenya HealthAccess</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+</head>
+<body data-page="county-explorer">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation"></aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-wrapper">
+      <header id="mobile-topbar" class="mobile-topbar"></header>
+
+      <main class="page-container">
+        <!-- A. Page Introduction -->
+        <section class="page-header">
+          <span class="page-header-eyebrow">Module 03 · County-Level Analytics</span>
+          <h2>County Explorer</h2>
+          <p>
+            Detailed county-level analysis of modelled baseline healthcare accessibility across
+            Kenya’s 47 counties. Select any county to inspect its population travel-time profile,
+            compare performance against national population-weighted baselines, and review its
+            relative standing among all counties.
+          </p>
+        </section>
+
+        <!-- Data Provenance Bar -->
+        <div id="ce-provenance"></div>
+
+        <!-- Global Loading / Error State -->
+        <div id="ce-global-state"></div>
+
+        <!-- Main Explorer Content -->
+        <div id="ce-dashboard" hidden>
+          <!-- B. County Selection Control Bar -->
+          <section class="panel ce-selector-panel" aria-labelledby="ce-selector-heading">
+            <div class="ce-selector-layout">
+              <div>
+                <span class="ce-active-eyebrow">Active County Profile</span>
+                <h3 class="ce-selected-county-title" id="ce-selected-county-heading">—</h3>
+                <p class="panel-subtitle" id="ce-selected-county-subtitle">
+                  Choose a county from the dropdown or click any row in the 47-county table below
+                </p>
+              </div>
+
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="ce-county-filter-input">Quick Filter Counties</label>
+                  <input
+                    type="search"
+                    id="ce-county-filter-input"
+                    class="form-input"
+                    placeholder="Type to filter dropdown..."
+                  />
+                </div>
+                <div class="control-group">
+                  <label for="ce-county-select">Select County (47)</label>
+                  <select id="ce-county-select" class="form-select"></select>
+                </div>
+              </div>
+            </div>
+
+            <div id="ce-county-detail-provenance" style="margin-top: 0.85rem;"></div>
+            <div id="ce-county-state"></div>
+          </section>
+
+          <!-- Selected County Analytical Body -->
+          <div id="ce-county-body">
+            <!-- C. Eight County KPI Cards -->
+            <section aria-label="Selected County Accessibility Key Performance Indicators">
+              <div class="kpi-grid ce-kpi-grid" id="ce-kpi-grid"></div>
+            </section>
+
+            <!-- F. County Ranking Among All 47 Counties -->
+            <section class="panel" aria-labelledby="ce-ranking-title">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title" id="ce-ranking-title">
+                    Relative Standing Among Kenya’s 47 Counties
+                  </h3>
+                  <p class="panel-subtitle">
+                    Exact ordinal position across all 47 counties (Rank #1 = strongest accessibility; Rank #47 = greatest access challenge)
+                  </p>
+                </div>
+              </div>
+              <div class="ce-rank-grid" id="ce-rank-grid"></div>
+            </section>
+
+            <!-- D & E. Travel-Time Distribution & County vs National Comparison -->
+            <div class="grid-2">
+              <!-- D. Selected County Travel-Time Distribution -->
+              <section class="panel" aria-labelledby="ce-dist-title">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title" id="ce-dist-title">
+                      County Population Travel-Time Distribution
+                    </h3>
+                    <p class="panel-subtitle">
+                      Share of county residents across baseline road-network travel-time bands
+                    </p>
+                  </div>
+                </div>
+
+                <div id="ce-dist-discrepancy"></div>
+
+                <div class="chart-container chart-container-medium">
+                  <canvas
+                    id="ce-distribution-chart"
+                    aria-label="Doughnut chart of selected county population travel-time distribution"
+                  ></canvas>
+                </div>
+
+                <div id="ce-dist-breakdown" class="breakdown-list"></div>
+              </section>
+
+              <!-- E. County vs National Baseline Comparison -->
+              <section class="panel" aria-labelledby="ce-vs-national-title">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title" id="ce-vs-national-title">
+                      County vs. National Baseline Comparison
+                    </h3>
+                    <p class="panel-subtitle">
+                      Selected county indicators compared against national population-weighted averages
+                    </p>
+                  </div>
+                </div>
+
+                <div class="grid-2 ce-comparison-subgrid">
+                  <div>
+                    <h4 class="subchart-title">Weighted Avg. Travel Time (min)</h4>
+                    <div class="chart-container ce-mini-chart">
+                      <canvas
+                        id="ce-tt-compare-chart"
+                        aria-label="Bar chart comparing county and national weighted travel time"
+                      ></canvas>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="subchart-title">Coverage Thresholds (% Population)</h4>
+                    <div class="chart-container ce-mini-chart">
+                      <canvas
+                        id="ce-pct-compare-chart"
+                        aria-label="Grouped bar chart comparing county and national 30-min and over-60-min percentages"
+                      ></canvas>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="chart-caption">
+                  <strong>Comparison Note:</strong> National benchmarks from <code>/overview</code> are
+                  population-weighted averages across all 47 counties, whereas county bars reflect the
+                  selected county’s own modelled population distribution.
+                </p>
+              </section>
+            </div>
+          </div>
+
+          <!-- G. Interactive All-County Comparison Table -->
+          <section class="panel" aria-labelledby="ce-table-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="ce-table-title">
+                  All-County Healthcare Accessibility Comparison Table
+                </h3>
+                <p class="panel-subtitle" id="ce-table-subtitle">
+                  Click any county row to load its detailed profile above
+                </p>
+              </div>
+              <div class="filter-toolbar">
+                <div class="control-group">
+                  <label for="ce-table-search">Search Table</label>
+                  <input
+                    type="search"
+                    id="ce-table-search"
+                    class="form-input"
+                    placeholder="Filter counties in table..."
+                  />
+                </div>
+                <div class="control-group">
+                  <label for="ce-table-sort">Sort Counties By</label>
+                  <select id="ce-table-sort" class="form-select">
+                    <option value="tt_desc">Weighted Travel Time: Longest First</option>
+                    <option value="tt_asc">Weighted Travel Time: Shortest First</option>
+                    <option value="within30_desc">Within 30 Min (%): Highest First</option>
+                    <option value="within30_asc">Within 30 Min (%): Lowest First</option>
+                    <option value="over60_desc">Over 60 Min (%): Highest First</option>
+                    <option value="pop_desc">Population: Largest First</option>
+                    <option value="name_asc">County Name: A to Z</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table ce-interactive-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>County</th>
+                    <th>Modelled Population</th>
+                    <th>Weighted Travel Time (min)</th>
+                    <th>Within 30 Min (%)</th>
+                    <th>30–60 Min (%)</th>
+                    <th>Over 60 Min (%)</th>
+                    <th>Hospital ≤60 Min (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="ce-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- H. Interpretation and Methodological Limitations -->
+          <section class="panel" aria-labelledby="ce-limitations-title">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="ce-limitations-title">
+                  Interpretation &amp; Methodological Limitations
+                </h3>
+                <p class="panel-subtitle">
+                  Guidance for county health departments and national planning stakeholders
+                </p>
+              </div>
+            </div>
+
+            <div class="narrative-grid">
+              <div class="narrative-block">
+                <h4>1. Interpreting County Travel-Time Metrics</h4>
+                <p>
+                  <strong>Population-weighted average travel time</strong> weights the road-network travel time
+                  of each populated grid cell by the number of residents living there, reflecting the journey
+                  experienced by the typical resident rather than unweighted land area.
+                </p>
+                <p>
+                  <strong>Travel-time threshold bands</strong> (<code>≤30 min</code>, <code>30–60 min</code>,
+                  and <code>&gt;60 min</code>) show how accessibility is distributed across the county:
+                  a county can exhibit a moderate average travel time while still having a substantial rural
+                  minority travelling over one hour to reach care.
+                </p>
+              </div>
+
+              <div class="narrative-block">
+                <h4>2. Scope &amp; Analytical Limitations</h4>
+                <p>
+                  <strong>Sub-County Aggregation:</strong> County-level indicators summarize county-wide
+                  conditions and may conceal localized access gaps in remote wards, arid/semi-arid settlements,
+                  or informal urban areas.
+                </p>
+                <p class="scope-caveat">
+                  <strong>Baseline Spatial Proximity Only:</strong> These figures represent baseline road-network
+                  proximity to existing OpenStreetMap healthcare facilities—<em>not</em> optimized future MCLP
+                  facility placements. Furthermore, physical proximity does not guarantee facility staffing,
+                  medical supplies, service readiness, affordability, or clinical quality.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="app-footer" class="page-footer"></footer>
+    </div>
+  </div>
+
+  <!-- Chart.js 4.4.4 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="../assets/js/runtime-config.js"></script>
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/county-explorer.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>
